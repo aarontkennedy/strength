@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exerciseById } from './exercises';
+import { EQUIPMENT, exerciseById, type Equipment } from './exercises';
 import { planById, type Slot } from './plans';
 import {
   addDays,
@@ -18,6 +18,7 @@ import {
   oneRepMax,
   progress,
   resolve,
+  type Where,
   sayDay,
   startWeight,
   step,
@@ -44,38 +45,91 @@ describe('loads and equipment', () => {
 });
 
 describe('resolve', () => {
+  const at = (missing: Equipment[] = [], more: Partial<Where> = {}): Where => ({ missing, rungs: {}, ...more });
+  const ALL = Object.keys(EQUIPMENT) as Equipment[];
+  const home = (gear: Equipment[], rungs: Record<string, string> = {}): Where => ({
+    missing: ALL.filter((e) => !gear.includes(e)),
+    rungs,
+    spotter: false,
+    home: true,
+  });
+
   it('keeps the plan’s exercise when you have what it needs', () => {
-    expect(resolve(slot('back-squat'), [], {})).toEqual({ ex: ex('back-squat'), load: 'weight' });
+    const s = slot('back-squat');
+    expect(resolve(s, at())).toEqual({ ex: ex('back-squat'), load: 'weight', slot: s, key: 'back-squat' });
   });
 
   it('swaps in the first alternative you can do', () => {
-    const r = resolve(slot('back-squat'), ['rack'], {});
+    const r = resolve(slot('back-squat'), at(['rack']));
     expect(r.ex.id).toBe('leg-press');
     expect(r.swap).toEqual({ from: ex('back-squat'), missing: ['rack'] });
-    expect(resolve(slot('back-squat'), ['rack', 'leg-press'], {}).ex.id).toBe('goblet-squat');
+    expect(r.key).toBe('leg-press');
+    expect(resolve(slot('back-squat'), at(['rack', 'leg-press'])).ex.id).toBe('goblet-squat');
   });
 
   it('swaps out the lifts that need a spotter when you have none, for ones that don’t', () => {
-    expect(resolve(slot('bench-press'), [], {}, true).ex.id).toBe('bench-press');
-    const r = resolve(slot('bench-press'), [], {}, false);
+    expect(resolve(slot('bench-press'), at([], { spotter: true })).ex.id).toBe('bench-press');
+    const r = resolve(slot('bench-press'), at([], { spotter: false }));
     expect(r.ex.id).toBe('db-bench-press');
     expect(r.swap).toEqual({ from: ex('bench-press'), missing: [], spotter: true });
-    expect(resolve(slot('back-squat'), [], {}, false).ex.id).toBe('leg-press');
+    expect(resolve(slot('back-squat'), at([], { spotter: false })).ex.id).toBe('leg-press');
     // The leg press's first alternative is the back squat: not without a spotter.
-    expect(resolve(slot('leg-press'), ['leg-press'], {}, false).ex.id).toBe('goblet-squat');
-    expect(resolve(slot('leg-press'), ['leg-press'], {}, true).ex.id).toBe('back-squat');
+    expect(resolve(slot('leg-press'), at(['leg-press'], { spotter: false })).ex.id).toBe('goblet-squat');
+    expect(resolve(slot('leg-press'), at(['leg-press'])).ex.id).toBe('back-squat');
   });
 
-  it('keeps the exercise if nothing else fits', () => {
-    expect(resolve(slot('lat-pulldown'), ['cable', 'pullup-bar', 'rack'], {}).ex.id).toBe('lat-pulldown');
+  it('looks further, to the alternatives’ alternatives, and keeps the exercise if nothing fits', () => {
+    expect(resolve(slot('lat-pulldown'), at(['cable', 'pullup-bar', 'rack'])).ex.id).toBe('db-row');
+    expect(resolve(slot('lat-pulldown'), at(['cable', 'pullup-bar', 'rack', 'dumbbells'])).ex.id).toBe('lat-pulldown');
   });
 
   it('uses the version you’ve moved to, and for bodyweight swaps only to bodyweight exercises', () => {
-    expect(resolve(slot('incline-push-up', { bw: true }), [], { 'incline-push-up': 'push-up' }).ex.id).toBe('push-up');
+    expect(resolve(slot('incline-push-up', { bw: true }), at([], { rungs: { 'incline-push-up': 'push-up' } })).ex.id).toBe('push-up');
     // Push-ups need nothing; decline push-ups need a bench, so without one: back to push-ups.
-    expect(resolve(slot('incline-push-up', { bw: true }), ['bench'], { 'incline-push-up': 'decline-push-up' }).ex.id).toBe('push-up');
+    expect(resolve(slot('incline-push-up', { bw: true }), at(['bench'], { rungs: { 'incline-push-up': 'decline-push-up' } })).ex.id).toBe('push-up');
     // Inverted rows without a rack: dumbbell rows are weighted, so it stays.
-    expect(resolve(slot('inverted-row', { bw: true }), ['rack', 'pullup-bar'], {}).ex.id).toBe('inverted-row');
+    expect(resolve(slot('inverted-row', { bw: true }), at(['rack', 'pullup-bar'])).ex.id).toBe('inverted-row');
+    // The plan says to do reverse lunges with bodyweight: that's kept, though they're not on a ladder.
+    expect(resolve(slot('reverse-lunge', { bw: true }), home([])).ex.id).toBe('reverse-lunge');
+  });
+
+  it('at home, swaps in what you can do with what you have', () => {
+    const withDumbbells = home(['dumbbells', 'bench', 'rack']);
+    expect(resolve(slot('back-squat'), withDumbbells).ex.id).toBe('goblet-squat');
+    expect(resolve(slot('bench-press'), withDumbbells).ex.id).toBe('db-bench-press');
+    expect(resolve(slot('barbell-row'), withDumbbells).ex.id).toBe('db-row');
+    const r = resolve(slot('bench-press'), withDumbbells);
+    expect(r.swap).toEqual({ from: ex('bench-press'), missing: ['barbell'], home: true });
+  });
+
+  it('at home with no weights, does an exercise with bodyweight, aiming for more reps', () => {
+    const s = slot('back-squat', { range: [5, 6] });
+    const r = resolve(s, home(['bench']));
+    expect(r.ex.id).toBe('bulgarian-split-squat');
+    expect(r.load).toBe('reps');
+    expect(r.slot).toEqual({ ...s, bw: true, range: [8, 15] });
+    expect(r.swap).toMatchObject({ home: true, bw: true });
+    // Split squats need dumbbells, but they're on a ladder: done with bodyweight instead.
+    const own = resolve(slot('split-squat'), home([]));
+    expect(own.ex.id).toBe('split-squat');
+    expect(own.swap!.from).toBe(own.ex);
+    // A push-up for a bench press is reps with bodyweight anyway.
+    expect(resolve(slot('bench-press'), home([])).slot.range).toEqual([8, 15]);
+  });
+
+  it('remembers the harder version of a swapped-in exercise under that exercise', () => {
+    const r = resolve(slot('bench-press'), home(['bench'], { 'push-up': 'decline-push-up' }));
+    expect(r.ex.id).toBe('decline-push-up');
+    expect(r.key).toBe('push-up');
+    // Without a bench, decline push-ups can't be done: back to push-ups.
+    expect(resolve(slot('bench-press'), home([], { 'push-up': 'decline-push-up' })).ex.id).toBe('push-up');
+  });
+
+  it('gives a held exercise swapped in for counted reps a range of seconds', () => {
+    const held = resolve(slot('pallof-press', { range: [10, 10] }), home([]));
+    expect(held.ex.id).toBe('side-plank');
+    expect(held.load).toBe('time');
+    expect(held.slot.range).toEqual([30, 45]);
   });
 });
 

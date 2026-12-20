@@ -19,7 +19,7 @@ import {
   type Unit,
 } from './progress';
 import { load, save, type Data, type Done, type Entry } from './store';
-import { pair, setSpotter, spotterHtml, swapNote, target, thumb } from './planPages';
+import { pair, placeHtml, setPlace, swapNote, target, thumb, whereNow, type Place } from './planPages';
 import { esc } from './html';
 
 /** Where the weight starts when you first tap − or +: an empty bar, or light dumbbells. */
@@ -60,7 +60,7 @@ export class WorkoutPage {
   /** The test to offer: a weight to start at, a level (or reps) to start at, or none. */
   private testKind(i: number, d: Data): 'weight' | 'level' | null {
     const r = this.resolved(i, d);
-    const [lo, hi] = this.session.workout.slots[i].range;
+    const [lo, hi] = r.slot.range;
     if (r.load === 'weight') return d.lifts[r.ex.id]?.weight === undefined ? 'weight' : null;
     if (r.load === 'reps' && lo < hi && !d.lifts[r.ex.id]) return 'level';
     return null;
@@ -69,7 +69,7 @@ export class WorkoutPage {
   private testHtml(i: number, d: Data, ex: Exercise): string {
     const kind = this.testKind(i, d);
     if (!kind && !this.tests[i]?.found) return '';
-    const lo = this.session.workout.slots[i].range[0];
+    const lo = this.resolved(i, d).slot.range[0];
     const steps =
       kind === 'level'
         ? `<p>Do one set of as many good reps of ${esc(ex.name.toLowerCase())} as you can, stopping when you have about 2 left in you. Then enter how many you did.</p>`
@@ -108,7 +108,7 @@ export class WorkoutPage {
   <p class="hint" data-hint>No weight yet. Find your starting weight below, or choose one you could lift about 3 more times than the top of the range. Your ratings adjust it from there.</p>`
             : '';
         return `<li class="slot" data-slot="${i}">
-  <a class="slot-head" href="#/x/${ex.id}">${thumb(ex)}<span class="ex-card-text"><span class="ex-card-name">${esc(ex.name)}</span><span class="ex-card-summary">${esc(target(slot, r, undefined, d))} · rest ${restWords(slot.rest)}</span></span></a>
+  <a class="slot-head" href="#/x/${ex.id}">${thumb(ex)}<span class="ex-card-text"><span class="ex-card-name">${esc(ex.name)}</span><span class="ex-card-summary">${esc(target(r, undefined, d))} · rest ${restWords(slot.rest)}</span></span></a>
   ${notes.map((n) => `<p class="slot-note">${esc(n)}</p>`).join('')}
   ${weight}
   ${this.testHtml(i, d, ex)}
@@ -120,10 +120,10 @@ export class WorkoutPage {
 </li>`;
       })
       .join('');
-    return `<p class="card-note">Week ${this.session.week + 1} · ${esc(phase.name)} · about ${minutesOf(this.session.workout)} min</p>
+    return `<p class="card-note">Week ${this.session.week + 1} · ${esc(phase.name)} · about ${minutesOf(this.session.workout)} min${d.home ? ' · at home' : ''}</p>
 <h1>${esc(this.session.workout.name)}</h1>
 ${phase.note ? `<p class="summary">${esc(phase.note)}</p>` : ''}
-${spotterHtml(d, this.session.workout.slots)}
+${placeHtml(d, this.session.workout.slots)}
 <ol class="slots">${slots}</ol>
 <div class="finish">
   <button type="button" class="btn wide" data-finish>Finish workout</button>
@@ -139,9 +139,9 @@ ${spotterHtml(d, this.session.workout.slots)}
   /** The exercise as it was when the workout started, whatever has changed since. */
   private resolved(i: number, d: Data): Resolved {
     const slot = this.session.workout.slots[i];
-    const r = resolve(slot, d.missing, d.rungs, d.spotter);
+    const r = resolve(slot, whereNow(d));
     const ex = exerciseById(d.current!.entries[i].ex)!;
-    return ex === r.ex ? r : { ex, load: loadOf(slot, ex) };
+    return ex === r.ex ? r : { ex, load: loadOf(slot, ex), slot };
   }
 
   private refresh(i: number, d: Data): void {
@@ -183,7 +183,8 @@ ${spotterHtml(d, this.session.workout.slots)}
     const d = load();
     const t = this.tests[i];
     const e = d.current!.entries[i];
-    const slot = this.session.workout.slots[i];
+    const r = this.resolved(i, d);
+    const slot = r.slot;
     const ex = exerciseById(e.ex)!;
     if (this.testKind(i, d) === 'weight') {
       if (t.weight === undefined) {
@@ -202,9 +203,9 @@ ${spotterHtml(d, this.session.workout.slots)}
     const level = findLevel(ex, t.reps, slot.range);
     t.open = false;
     t.found = level.rung ? `${level.note} Rest a couple of minutes, then find your level with it.` : level.note;
-    if (level.rung) {
-      if (level.rung === slot.ex) delete d.rungs[slot.ex];
-      else d.rungs[slot.ex] = level.rung;
+    if (level.rung && r.key) {
+      if (level.rung === r.key) delete d.rungs[r.key];
+      else d.rungs[r.key] = level.rung;
       e.ex = level.rung;
       e.count = level.count;
       t.reps = slot.range[0] + 2;
@@ -289,13 +290,13 @@ ${spotterHtml(d, this.session.workout.slots)}
     const n = parseFloat(input.value.replace(',', '.'));
     const value = Number.isFinite(n) && n >= 0 ? n : undefined;
     const i = Number(input.closest<HTMLElement>('[data-slot]')?.dataset.slot);
-    if (input.matches('[data-spotter]')) {
+    if (input.matches('[name="place"]')) {
       const before = load().current!.entries.map((e) => e.ex);
-      setSpotter(input.checked);
+      setPlace(input.value as Place);
       const d = load();
       d.current!.entries.forEach((e, j) => e.ex !== before[j] && delete this.tests[j]);
       this.render(d);
-      this.root.querySelector<HTMLElement>('[data-spotter]')!.focus();
+      this.root.querySelector<HTMLElement>('[name="place"]:checked')!.focus();
     } else if (input.matches('[data-weight]')) this.update(i, (e) => (e.weight = value));
     else if (input.matches('[data-test-weight]')) this.tests[i].weight = value;
   };
@@ -345,13 +346,12 @@ ${spotterHtml(d, this.session.workout.slots)}
     d.current!.entries.forEach((e, i) => {
       const sets = e.sets.filter((n): n is number => n !== null);
       if (!sets.length) return;
-      const slot = this.session.workout.slots[i];
       const r = this.resolved(i, d);
-      const out = progress(r.ex, d.lifts[r.ex.id] ?? {}, { load: r.load, range: slot.range, sets, weight: e.weight, rating: e.rating, hold: phase.hold }, d.unit);
+      const out = progress(r.ex, d.lifts[r.ex.id] ?? {}, { load: r.load, range: r.slot.range, sets, weight: e.weight, rating: e.rating, hold: phase.hold }, d.unit);
       d.lifts[r.ex.id] = out.lift;
-      if (out.rung && r.ex.id === (d.rungs[slot.ex] ?? slot.ex)) {
-        if (out.rung === slot.ex) delete d.rungs[slot.ex];
-        else d.rungs[slot.ex] = out.rung;
+      if (out.rung && r.key) {
+        if (out.rung === r.key) delete d.rungs[r.key];
+        else d.rungs[r.key] = out.rung;
       }
       changes.push(`${r.ex.name}: ${out.note}`);
       entries.push({
@@ -362,7 +362,7 @@ ${spotterHtml(d, this.session.workout.slots)}
         rating: e.rating,
       });
     });
-    d.history.unshift({ date: d.current!.date, plan: this.plan.id, session: this.session.index, title: this.session.workout.name, unit: d.unit, changes, entries });
+    d.history.unshift({ date: d.current!.date, plan: this.plan.id, session: this.session.index, title: this.session.workout.name, unit: d.unit, ...(d.home ? { home: true } : {}), changes, entries });
     if (!d.program!.done.includes(this.session.index)) d.program!.done = [...d.program!.done, this.session.index].sort((a, b) => a - b);
     d.current = null;
     save(d);

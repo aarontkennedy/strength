@@ -354,27 +354,44 @@ describe('how long a workout takes', () => {
   });
 });
 
-describe('a spotter today', () => {
-  const box = () => $<HTMLInputElement>('[data-spotter]');
+describe('where you’re training today', () => {
+  const place = (v: string) => $<HTMLInputElement>(`[name="place"][value="${v}"]`);
+  const checked = () => $<HTMLInputElement>('[name="place"]:checked').value;
   const head = (i: number) => $(`${slot(i)} .slot-head`).getAttribute('href');
 
   it('asks on the Workout tab, and shows the lifts to suit the answer', () => {
     onPlan('gym');
-    expect(box().checked).toBe(false);
+    expect($('.place legend').textContent).toBe('Where are you training today?');
+    expect(checked()).toBe('alone');
     expect($('.next-list').textContent).toContain('Leg press');
     expect($('.next-list').textContent).toContain('Dumbbell bench press');
-    box().click();
+    place('spotter').click();
     expect(load().spotter).toBe(true);
-    expect(box().checked).toBe(true);
-    expect(document.activeElement).toBe(box());
+    expect(checked()).toBe('spotter');
+    expect(document.activeElement).toBe(place('spotter'));
     expect($('.next-list').textContent).toContain('Barbell back squat');
     expect($('.next-list').textContent).not.toContain('Dumbbell');
+    place('home').click();
+    expect(load()).toMatchObject({ home: true, spotter: true });
+    expect($('.next-list').textContent).toContain('Bulgarian split squat');
+    expect($('.next-list').textContent).toContain('Push-up');
   });
 
-  it('isn’t asked when no lift in the workout needs one', () => {
+  it('asks only gym or home when no lift needs a spotter, and not at all if home changes nothing', () => {
     onPlan('runner');
+    expect($$('[name="place"]').map((r) => (r as HTMLInputElement).value)).toEqual(['gym', 'home']);
+    place('home').click();
+    expect($('.next-list').textContent).toContain('Bodyweight squat');
+    place('gym').click();
+    expect(load().home).toBe(false);
+    stop();
+    document.body.replaceChildren();
+    const app = document.createElement('div');
+    app.id = 'app';
+    document.body.append(app);
+    onPlan('bodyweight');
     expect($('.next')).not.toBeNull();
-    expect(root().querySelector('[data-spotter]')).toBeNull();
+    expect(root().querySelector('[name="place"]')).toBeNull();
   });
 
   it('changes the lifts not started yet during a workout, keeping any you’ve begun', () => {
@@ -384,16 +401,42 @@ describe('a spotter today', () => {
     expect(head(0)).toBe('#/x/leg-press');
     expect($(`${slot(1)} .slot-note`).textContent).toBe('Instead of bench press, since you have no spotter or safety bars today.');
     $(`${slot(0)} [data-set]`).click();
-    box().click();
+    place('spotter').click();
     expect(head(0)).toBe('#/x/leg-press');
     expect(head(1)).toBe('#/x/bench-press');
     expect(load().current!.entries.map((e) => e.ex).slice(0, 2)).toEqual(['leg-press', 'bench-press']);
-    expect(document.activeElement).toBe(box());
-    box().click();
-    expect(head(1)).toBe('#/x/db-bench-press');
+    expect(document.activeElement).toBe(place('spotter'));
+    place('home').click();
+    expect(head(1)).toBe('#/x/push-up');
+    expect($(`${slot(1)} .slot-note`).textContent).toBe('At home instead of bench press, with bodyweight only.');
+    expect($(`${slot(1)} .ex-card-summary`).textContent).toContain('3 × 8–15');
+    expect($('.card-note').textContent).toContain('· at home');
   });
 
-  it('shows on the plan’s page what each lift becomes without one', () => {
+  it('at home, moves a bodyweight exercise up its ladder and keeps your gym lift as it was', () => {
+    const d = load();
+    d.home = true;
+    d.homeGear = ['bench'];
+    d.lifts['bench-press'] = { weight: 135, count: 8 };
+    d.lifts['push-up'] = { count: 15 };
+    save(d);
+    onPlan('gym');
+    click('[data-start-workout]');
+    follow();
+    expect(head(1)).toBe('#/x/push-up');
+    for (const b of $$(`${slot(1)} [data-set]`)) b.click();
+    click(`${slot(1)} [data-rate="easy"]`);
+    click('[data-finish]');
+    follow();
+    const after = load();
+    expect(after.rungs).toEqual({ 'push-up': 'decline-push-up' });
+    expect(after.lifts['bench-press']).toEqual({ weight: 135, count: 8 });
+    expect(after.history[0].home).toBe(true);
+    go('#/history');
+    expect($('.history .card-note').textContent).toContain('· At home');
+  });
+
+  it('shows on the plan’s page what each lift becomes without a spotter', () => {
     stop = startApp(root());
     go('#/plans/gym');
     expect(root().textContent).toContain('Barbell back squat 3 × 8–10Without a spotter or safety bars: leg press.');
@@ -487,6 +530,17 @@ describe('settings for training', () => {
     expect(load().missing).toEqual(['rack']);
     box.click();
     expect(load().missing).toEqual([]);
+  });
+
+  it('records the equipment you have at home', () => {
+    stop = startApp(root());
+    go('#/settings');
+    expect($$('[data-home-gear]:checked').map((b) => b.dataset.homeGear)).toEqual(['bench', 'box', 'rack', 'towel']);
+    const box = $<HTMLInputElement>('[data-home-gear="dumbbells"]');
+    box.click();
+    expect(load().homeGear).toEqual(['bench', 'box', 'rack', 'towel', 'dumbbells']);
+    box.click();
+    expect(load().homeGear).toEqual(['bench', 'box', 'rack', 'towel']);
   });
 });
 

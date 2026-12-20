@@ -10,7 +10,9 @@ import {
   planHtml,
   plansHtml,
   programHtml,
-  setSpotter,
+  HOME_GEAR,
+  setPlace,
+  type Place,
   startAgain,
   startPlan,
   startWorkout,
@@ -118,11 +120,13 @@ function showWorkoutTab(root: HTMLElement): void {
   root.innerHTML = `${listTop('Workout')}<main class="page tabbed">${workoutHomeHtml(todayNow())}</main>${tabBar('workout')}`;
   setUpShare(root);
   root.querySelector('[data-start-workout]')?.addEventListener('click', () => startWorkout(todayNow()));
-  root.querySelector<HTMLInputElement>('[data-spotter]')?.addEventListener('change', (ev) => {
-    setSpotter((ev.target as HTMLInputElement).checked);
-    showWorkoutTab(root);
-    root.querySelector<HTMLElement>('[data-spotter]')!.focus();
-  });
+  root.querySelectorAll<HTMLInputElement>('[name="place"]').forEach((radio) =>
+    radio.addEventListener('change', () => {
+      setPlace(radio.value as Place);
+      showWorkoutTab(root);
+      root.querySelector<HTMLElement>('[name="place"]:checked')!.focus();
+    }),
+  );
   root.querySelector('[data-again]')?.addEventListener('click', () => {
     startAgain(todayNow());
     showWorkoutTab(root);
@@ -201,11 +205,18 @@ function showSettings(root: HTMLElement): void {
     <p class="setting-note">Changing this converts the weights you’ve saved.</p>
   </section>
   <section class="setting">
-    <h2>Equipment you can use</h2>
+    <h2>Equipment at your gym</h2>
     <ul class="ticks">${(Object.keys(EQUIPMENT) as Equipment[])
       .map((e) => `<li><label class="tick"><input type="checkbox" data-gear="${e}"${d.missing.includes(e) ? '' : ' checked'}><span>${EQUIPMENT[e]}</span></label></li>`)
       .join('')}</ul>
     <p class="setting-note">Plans swap in another exercise for anything that needs equipment you don’t have.</p>
+  </section>
+  <section class="setting">
+    <h2>Equipment at home</h2>
+    <ul class="ticks">${HOME_GEAR.map(
+      ([e, label]) => `<li><label class="tick"><input type="checkbox" data-home-gear="${e}"${d.homeGear.includes(e) ? ' checked' : ''}><span>${label}</span></label></li>`,
+    ).join('')}</ul>
+    <p class="setting-note">For days you train at home: each workout asks where you are, and swaps in what you can do with these.</p>
   </section>
   <section class="setting">
     <h2>Appearance</h2>
@@ -236,6 +247,14 @@ function showSettings(root: HTMLElement): void {
       const data = load();
       const gear = box.dataset.gear as Equipment;
       data.missing = box.checked ? data.missing.filter((g) => g !== gear) : [...data.missing, gear];
+      save(data);
+    }),
+  );
+  root.querySelectorAll<HTMLInputElement>('[data-home-gear]').forEach((box) =>
+    box.addEventListener('change', () => {
+      const data = load();
+      const gear = box.dataset.homeGear as Equipment;
+      data.homeGear = box.checked ? [...data.homeGear, gear] : data.homeGear.filter((g) => g !== gear);
       save(data);
     }),
   );

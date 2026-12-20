@@ -1,8 +1,8 @@
 // The Workout tab: the plans to choose from, or, once you've started one, your next workout.
 // Also each plan's page (what's in it, and Start) and the list of the plan's workouts to tick off.
-import { EQUIPMENT, type Exercise } from './exercises';
+import { EQUIPMENT, type Equipment, type Exercise } from './exercises';
 import { PLANS, minutesOf, minutesRange, planById, sessionsOf, weeksOf, type Plan, type Session, type Slot } from './plans';
-import { SPOTTED, aim, dayOf, fmtWeight, missed, nextSession, resolve, sayDay, type Pace, type Resolved } from './progress';
+import { SPOTTED, aim, dayOf, fmtWeight, missed, nextSession, resolve, sayDay, type Pace, type Resolved, type Where } from './progress';
 import { load, save, type Data, type Entry } from './store';
 import { keySvg } from './art';
 import { esc } from './html';
@@ -12,7 +12,8 @@ const range = ([lo, hi]: [number, number]) => (lo === hi ? `${lo}` : `${lo}–${
 export const pair = (ex: Exercise) => !('view' in ex.anim) && ex.anim.gear?.kind === 'dumbbells';
 
 /** "3 × 8–12 per side at 25 lb each", or with seconds for a hold. */
-export function target(slot: Slot, r: Resolved, weight: number | undefined, d: Data): string {
+export function target(r: Resolved, weight: number | undefined, d: Data): string {
+  const slot = r.slot;
   const count = r.load === 'time' ? `${range(slot.range)} seconds` : range(slot.range);
   const side = r.ex.perSide ? ' per side' : '';
   const at = r.load === 'weight' && weight !== undefined ? ` at ${fmtWeight(weight, d.unit)}${pair(r.ex) ? ' each' : ''}` : '';
@@ -20,24 +21,71 @@ export function target(slot: Slot, r: Resolved, weight: number | undefined, d: D
 }
 
 export function swapNote(r: Resolved): string {
-  if (!r.swap) return '';
-  const why = r.swap.spotter ? 'since you have no spotter or safety bars today' : `which needs ${r.swap.missing.map((m) => EQUIPMENT[m].toLowerCase()).join(' and ')}`;
-  return `Instead of ${r.swap.from.name.toLowerCase()}, ${why}.`;
+  const s = r.swap;
+  if (!s) return '';
+  if (s.from === r.ex) return 'With bodyweight only today.';
+  const from = s.from.name.toLowerCase();
+  const bw = s.bw ? ', with bodyweight only' : '';
+  if (s.home) return `At home instead of ${from}${bw}.`;
+  if (s.spotter) return `Instead of ${from}, since you have no spotter or safety bars today.`;
+  return `Instead of ${from}, which needs ${s.missing.map((m) => EQUIPMENT[m].toLowerCase()).join(' and ')}${bw}.`;
 }
+
+/** What can be at home, put the way it is at home. */
+export const HOME_GEAR: [Equipment, string][] = [
+  ['dumbbells', 'Dumbbells'],
+  ['band', 'Resistance band'],
+  ['pullup-bar', 'Pull-up bar'],
+  ['bench', 'A bench, or a sturdy chair'],
+  ['box', 'A box, or a step or stairs'],
+  ['rack', 'A sturdy table to lie under, or a bar at waist height (for rows)'],
+  ['towel', 'A towel'],
+];
+
+const gym = (d: Data, spotter = d.spotter): Where => ({ missing: d.missing, rungs: d.rungs, spotter });
+const home = (d: Data): Where => ({
+  missing: (Object.keys(EQUIPMENT) as Equipment[]).filter((e) => !d.homeGear.includes(e)),
+  rungs: d.rungs,
+  spotter: false,
+  home: true,
+});
+
+/** What you have to work with today: the gym (with or without a spotter) or home. */
+export const whereNow = (d: Data): Where => (d.home ? home(d) : gym(d));
+
+export type Place = 'spotter' | 'alone' | 'gym' | 'home';
 
 /** Whether a workout has a lift that needs a spotter. */
 const spotted = (slots: Slot[]) => slots.some((slot) => SPOTTED.has(slot.ex));
 
-/** The question asked before (and during) a workout with a lift that needs a spotter. */
-export const spotterHtml = (d: Data, slots: Slot[]) =>
-  spotted(slots)
-    ? `<label class="tick spotter"><input type="checkbox" data-spotter${d.spotter ? ' checked' : ''}><span>I have a spotter or safety bars today</span></label>`
-    : '';
+/**
+ * The question asked before (and during) a workout: where you're training, and at the gym, if
+ * it has a lift that needs one, whether you have a spotter. Not asked if the answer changes nothing.
+ */
+export function placeHtml(d: Data, slots: Slot[]): string {
+  const spots = spotted(slots);
+  const differs = slots.some((slot) => resolve(slot, home(d)).ex !== resolve(slot, gym(d, true)).ex);
+  if (!spots && !differs) return '';
+  const now: Place = d.home ? 'home' : !spots ? 'gym' : d.spotter ? 'spotter' : 'alone';
+  const choices: [Place, string, string][] = [
+    ...(spots
+      ? ([
+          ['spotter', 'Gym, with a spotter or safety bars', ''],
+          ['alone', 'Gym, on my own', 'Swaps out the lifts that can pin you.'],
+        ] as [Place, string, string][])
+      : ([['gym', 'Gym', '']] as [Place, string, string][])),
+    ['home', 'Home', 'Swaps in what you can do with what you have at home (see Settings).'],
+  ];
+  return `<fieldset class="choice place"><legend>Where are you training today?</legend>
+${choices.map(([v, b, more]) => `<label><input type="radio" name="place" value="${v}"${v === now ? ' checked' : ''}><span><b>${b}</b>${more}</span></label>`).join('\n')}
+</fieldset>`;
+}
 
-/** Answers the spotter question: any exercise of the workout in progress not started yet changes to suit. */
-export function setSpotter(on: boolean): void {
+/** Answers where you're training: any exercise of the workout in progress not started yet changes to suit. */
+export function setPlace(place: Place): void {
   const d = load();
-  d.spotter = on;
+  d.home = place === 'home';
+  if (place === 'spotter' || place === 'alone') d.spotter = place === 'spotter';
   if (d.current) {
     const fresh = newEntries(d, sessionsOf(planById(d.program!.plan)!)[d.current.session]);
     d.current.entries = d.current.entries.map((e, i) => (e.ex !== fresh[i].ex && e.sets.every((n) => n === null) ? fresh[i] : e));
@@ -69,9 +117,9 @@ export function plansHtml(): string {
 /** The entries for a new workout: each slot's exercise after swaps, with your weight and the reps to aim for. */
 export function newEntries(d: Data, s: Session): Entry[] {
   return s.workout.slots.map((slot) => {
-    const r = resolve(slot, d.missing, d.rungs, d.spotter);
+    const r = resolve(slot, whereNow(d));
     const lift = d.lifts[r.ex.id];
-    return { ex: r.ex.id, weight: r.load === 'weight' ? lift?.weight : undefined, count: aim(slot, lift), sets: Array(slot.sets).fill(null) };
+    return { ex: r.ex.id, weight: r.load === 'weight' ? lift?.weight : undefined, count: aim(r.slot, lift), sets: Array(slot.sets).fill(null) };
   });
 }
 
@@ -100,9 +148,9 @@ ${lastWorkout(d)}${history}`;
   const going = d.current?.session === s.index;
   const items = s.workout.slots
     .map((slot) => {
-      const r = resolve(slot, d.missing, d.rungs, d.spotter);
+      const r = resolve(slot, whereNow(d));
       const w = r.load === 'weight' ? d.lifts[r.ex.id]?.weight : undefined;
-      return `<li><a href="#/x/${r.ex.id}">${esc(r.ex.name)}</a><span>${esc(target(slot, r, w, d))}</span></li>`;
+      return `<li><a href="#/x/${r.ex.id}">${esc(r.ex.name)}</a><span>${esc(target(r, w, d))}</span></li>`;
     })
     .join('');
   return `<p class="plan-on"><a href="#/program">${esc(plan.name)}</a></p>
@@ -112,7 +160,7 @@ ${lastWorkout(d)}${history}`;
   <p class="card-note">About ${minutesOf(s.workout)} minutes, with warm-up and rests</p>
   ${next.from ? `<p class="card-note">This week’s workouts are done. This one is for the week starting ${esc(sayDay(next.from))}.</p>` : ''}
   <ul class="next-list">${items}</ul>
-  ${spotterHtml(d, s.workout.slots)}
+  ${placeHtml(d, s.workout.slots)}
   <button type="button" class="btn wide" data-start-workout>${going ? 'Continue workout' : 'Start workout'}</button>
 </section>
 ${lastWorkout(d)}
@@ -137,11 +185,11 @@ export function startAgain(today: string): void {
 }
 
 function slotLine(slot: Slot, d: Data): string {
-  const r = resolve(slot, d.missing, d.rungs);
-  const alone = resolve(slot, d.missing, d.rungs, false).ex;
+  const r = resolve(slot, gym(d, true));
+  const alone = resolve(slot, gym(d, false)).ex;
   const solo = alone !== r.ex ? ` Without a spotter or safety bars: ${alone.name.toLowerCase()}.` : '';
   const swap = r.swap || solo ? `<span class="swap">${esc(swapNote(r) + solo).trim()}</span>` : '';
-  return `<li><a href="#/x/${r.ex.id}">${esc(r.ex.name)}</a> <span class="muted">${esc(target(slot, r, undefined, d))}</span>${swap}</li>`;
+  return `<li><a href="#/x/${r.ex.id}">${esc(r.ex.name)}</a> <span class="muted">${esc(target(r, undefined, d))}</span>${swap}</li>`;
 }
 
 /** A plan's page: what it's for, its phases and workouts, and Start. */

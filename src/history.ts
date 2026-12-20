@@ -21,7 +21,7 @@ export function historyHtml(): string {
   if (!d.history.length) return '<p class="summary">No workouts yet. Each one you finish shows up here.</p>';
   return `<ul class="history">${d.history
     .map(
-      (h) => `<li class="card"><h2>${esc(h.title)}</h2><p class="card-note">${esc(sayDay(h.date))} · ${esc(planById(h.plan)?.name ?? '')}</p>
+      (h) => `<li class="card"><h2>${esc(h.title)}</h2><p class="card-note">${esc(sayDay(h.date))} · ${esc(planById(h.plan)?.name ?? '')}${h.home ? ' · At home' : ''}</p>
 <ul class="changes">${h.entries.map((e) => `<li><a href="#/x/${e.ex}">${esc(exerciseById(e.ex)!.name)}</a> ${esc(lineText(e, h.unit))}</li>`).join('')}</ul></li>`,
     )
     .join('')}</ul>

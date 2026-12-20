@@ -35,34 +35,72 @@ export const ladderOf = (id: string) => LADDERS.find((l) => l.includes(id));
 export interface Resolved {
   ex: Exercise;
   load: Load;
-  /** Swapped in for the plan's exercise, which needs equipment you don't have, or a spotter. */
-  swap?: { from: Exercise; missing: Equipment[]; spotter?: boolean };
+  /** The slot as you'll do it: with bodyweight only, and more reps, when the weights aren't there. */
+  slot: Slot;
+  /** Where a move to a harder or easier version of this exercise is remembered. */
+  key?: string;
+  /** Swapped in for the plan's exercise: you're at home, or it needs equipment you don't have, or a spotter. */
+  swap?: { from: Exercise; missing: Equipment[]; spotter?: boolean; home?: boolean; bw?: boolean };
 }
 
 /** Lifts that can pin you if a rep fails: done only with a spotter or safety bars. */
 export const SPOTTED = new Set(['back-squat', 'bench-press']);
 
+/** What you have to work with today. */
+export interface Where {
+  missing: Equipment[];
+  rungs: Record<string, string>;
+  /** A spotter or safety bars (yes unless said otherwise). */
+  spotter?: boolean;
+  home?: boolean;
+}
+
+/** With bodyweight only, a heavy low-rep range becomes one you can build up in. */
+const light = (slot: Slot): Slot => ({ ...slot, bw: true, range: [Math.max(slot.range[0], 8), Math.max(slot.range[1], 15)] });
+
 /**
  * The exercise you'll do for a slot: the plan's, or the harder or easier version you've moved
- * to, or, if that needs equipment you don't have (or a spotter you don't have today), its first
- * alternative that doesn't.
+ * to. If you can't do that today (equipment you don't have, no spotter), the nearest you can:
+ * one of its alternatives; then it or an alternative with bodyweight only, if that's a real
+ * exercise (it has harder and easier versions); then the alternatives' alternatives.
  */
-export function resolve(slot: Slot, missing: Equipment[], rungs: Record<string, string>, spotter = true): Resolved {
-  const base = exerciseById(rungs[slot.ex] ?? slot.ex)!;
-  const lacking = needs(base, slot.bw).filter((e) => missing.includes(e));
-  const alone = !spotter && SPOTTED.has(base.id);
-  if (lacking.length || alone) {
-    const fits = (a: Exercise) =>
-      needs(a, slot.bw).every((e) => !missing.includes(e)) &&
-      (spotter || !SPOTTED.has(a.id)) &&
-      (!slot.bw || a.load !== 'weight' || !!ladderOf(a.id));
-    const alt = base.alternatives.map((a) => exerciseById(a.id)!).find(fits);
-    if (alt) {
-      const swap = lacking.length ? { from: base, missing: lacking } : { from: base, missing: [], spotter: true };
-      return { ex: alt, load: loadOf(slot, alt), swap };
-    }
+export function resolve(slot: Slot, w: Where): Resolved {
+  const spotter = w.spotter ?? true;
+  const can = (a: Exercise, bw: boolean) =>
+    needs(a, bw).every((e) => !w.missing.includes(e)) && (spotter || !SPOTTED.has(a.id)) && (!bw || a.load !== 'weight' || !!ladderOf(a.id));
+  const bw = !!slot.bw;
+  const base = exerciseById(w.rungs[slot.ex] ?? slot.ex)!;
+  const fits = needs(base, bw).every((e) => !w.missing.includes(e)) && (spotter || !SPOTTED.has(base.id));
+  if (fits) return { ex: base, load: loadOf(slot, base), slot, key: slot.ex };
+  const near = base.alternatives.map((a) => exerciseById(a.id)!);
+  const far = [...new Set(near.flatMap((a) => a.alternatives.map((x) => exerciseById(x.id)!)))].filter((a) => a !== base && !near.includes(a));
+  const tries: [Exercise[], boolean][] = [
+    [near, bw],
+    [[base, ...near], true],
+    [far, bw],
+    [far, true],
+  ];
+  for (const [list, noWeights] of tries) {
+    const alt = list.find((a) => can(a, noWeights));
+    if (!alt) continue;
+    const rung = exerciseById(w.rungs[alt.id] ?? alt.id)!;
+    const ex = can(rung, noWeights) ? rung : alt;
+    const done = noWeights ? { ...slot, bw: true } : slot;
+    const load = loadOf(done, ex);
+    const lighter = !bw && base.load === 'weight' && load === 'reps';
+    const was = loadOf(slot, base);
+    const lacking = needs(base, bw).filter((e) => w.missing.includes(e));
+    const swap = {
+      from: base,
+      missing: lacking,
+      ...(w.home ? { home: true } : lacking.length ? {} : { spotter: true }),
+      ...(lighter ? { bw: true } : {}),
+    };
+    const range: [number, number] | null = load === was || !(load === 'time' || was === 'time') ? null : load === 'time' ? [30, 45] : [10, 15];
+    const as = lighter ? light(slot) : range ? { ...done, range } : done;
+    return { ex, load, slot: as, key: alt.id, swap };
   }
-  return { ex: base, load: loadOf(slot, base) };
+  return { ex: base, load: loadOf(slot, base), slot, key: slot.ex };
 }
 
 const LOWER = new Set(['hinge', 'squat', 'lower-leg', 'power']);

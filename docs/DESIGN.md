@@ -66,14 +66,26 @@ the range; otherwise aim for one more rep. Two misses in a row (*Too hard*, or s
 range), or *Form broke* once, takes about 10% off. Bodyweight exercises climb the `LADDERS`
 (incline push-up, push-up, decline push-up...) instead. A phase marked `hold` adds nothing.
 
-Equipment you mark as missing in Settings swaps a slot for the first of its exercise's
-alternatives that you can do. The lifts that can pin you if a rep fails (`SPOTTED`: back
-squat and bench press) need a spotter or safety bars. A workout with one asks *I have a
-spotter or safety bars today*, on the Workout tab and at the top of the workout; unchecked
-(the default, and the last answer is kept), they swap the same way, to leg press and
-dumbbell bench press, skipping any alternative that needs a spotter too. Changing the answer
-mid-workout changes only exercises with no sets logged. A plan's page shows what each such
-lift becomes without one. The full gym plan replaced two earlier ones (`barbell` and
+Each workout asks *Where are you training today?* (on the Workout tab and at the top of the
+workout; the last answer is kept): **Gym, with a spotter or safety bars**, **Gym, on my own**
+(the default) or **Home**. A workout without a lift that needs a spotter offers just Gym or
+Home, and one that home wouldn't change (the bodyweight plan, usually) doesn't ask. Changing
+the answer mid-workout changes only exercises with no sets logged. Home days are marked in
+History.
+
+`resolve()` in `src/progress.ts` picks what you do for each slot given `Where`: the
+equipment missing (at the gym, what Settings lists as missing; at home, everything not
+ticked under *Equipment at home*), whether there's a spotter (never at home) and the
+versions you've moved to. If you can't do the plan's exercise, it tries, in order: its
+alternatives; it or an alternative with bodyweight only, if that's a ladder exercise (so
+split squats without dumbbells, but not bodyweight dumbbell rows); then the alternatives'
+alternatives. The lifts that can pin you if a rep fails (`SPOTTED`: back squat and bench
+press) count as unavailable without a spotter, so on your own they become leg press and
+dumbbell bench press. A weighted exercise done with bodyweight aims for more reps (at least
+8–15), and an exercise held for time swapped in for counted reps gets 30–45 seconds. Each
+exercise keeps its own weight, so a home day's goblet squats don't change your back squat;
+a swapped-in ladder exercise remembers its harder version under its own id (`key`). A plan's
+page shows what each lift needing a spotter becomes without one. The full gym plan replaced two earlier ones (`barbell` and
 `gym-solo`); `RENAMED` moves anyone on them to it, keeping their place. Weights are in lb or kg; switching converts saved weights.
 
 ## Finding where to start

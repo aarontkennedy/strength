@@ -11,11 +11,13 @@ test('starts a plan, logs a workout, and shows next time’s weight', async ({ p
   await expect(page.getByRole('heading', { name: 'Next: Workout A' })).toBeVisible();
   expect(await noSideways(page)).toBeLessThanOrEqual(0);
 
-  const spotter = page.getByRole('checkbox', { name: 'I have a spotter or safety bars today' });
   await expect(page.locator('.next-list')).toContainText('Leg press');
-  await spotter.check();
+  await page.getByRole('radio', { name: /Gym, with a spotter/ }).check();
   await expect(page.locator('.next-list')).toContainText('Barbell back squat');
-  await spotter.uncheck();
+  await page.getByRole('radio', { name: /Home/ }).check();
+  await expect(page.locator('.next-list')).toContainText('Push-up');
+  expect(await noSideways(page)).toBeLessThanOrEqual(0);
+  await page.getByRole('radio', { name: /Gym, on my own/ }).check();
   await expect(page.locator('.next-list')).toContainText('Leg press');
 
   await page.getByRole('button', { name: 'Start workout' }).click();

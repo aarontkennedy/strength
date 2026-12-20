@@ -29,6 +29,7 @@ export interface Done {
   session: number;
   title: string;
   unit: Unit;
+  home?: boolean;
   changes: string[];
   /** `secs`: the sets were held for seconds, not counted in reps. */
   entries: { ex: string; weight?: number; secs?: boolean; sets: number[]; rating?: Rating }[];
@@ -46,10 +47,14 @@ export interface Data {
   history: Done[];
   /** A spotter or safety bars today: the last answer, kept for next time. */
   spotter: boolean;
+  /** Training at home today: the last answer, kept for next time. */
+  home: boolean;
+  /** Equipment you have at home. */
+  homeGear: Equipment[];
 }
 
 const KEY = 'strength:data';
-const fresh = (): Data => ({ unit: 'lb', missing: [], program: null, lifts: {}, rungs: {}, current: null, history: [], spotter: false });
+const fresh = (): Data => ({ unit: 'lb', missing: [], program: null, lifts: {}, rungs: {}, current: null, history: [], spotter: false, home: false, homeGear: ['bench', 'box', 'rack', 'towel'] });
 
 /** Where storage is blocked (some private browsing), the data lasts until the app closes. */
 let memory: Data | null = null;
