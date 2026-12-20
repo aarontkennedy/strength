@@ -6,6 +6,7 @@ import { exerciseSvg, keyEnd, keyIndex, keySvg, loopOf } from './art';
 import { everyFrame, reducedMotion } from './motion';
 import { NEXT_ICON, PAUSE_ICON, PLAY_ICON, PREV_ICON } from './icons';
 import { CHEVRON, esc } from './html';
+import { exerciseHistoryHtml } from './history';
 
 export type Speed = 'normal' | 'slow';
 const SPEED_KEY = 'strength:speed';
@@ -63,6 +64,7 @@ function pageHtml(ex: Exercise, back: { href: string; label: string }): string {
     <li><span class="swatch work" aria-hidden="true"></span>Working: ${list(ex.primary)}</li>
     ${ex.secondary.length ? `<li><span class="swatch work2" aria-hidden="true"></span>Helping: ${list(ex.secondary)}</li>` : ''}
   </ul>
+  ${exerciseHistoryHtml(ex.id)}
   <section><h2>How to do it</h2><ol class="how">${ex.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></section>
   <section><h2>Watch for</h2><ul class="how">${ex.mistakes.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></section>
   <section><h2>Instead, you can do</h2><ul class="alt-list">${ex.alternatives

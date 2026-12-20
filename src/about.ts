@@ -36,6 +36,10 @@ const html = `
   <p>After each exercise, say how it felt. <b>Too hard</b> (or falling short of the range) twice
   in a row, or <b>Form broke</b> once, takes about 10% off. For bodyweight exercises, the app moves
   you to a harder or easier version instead.</p>
+  <p>No idea what weight to use? Tap <b>Find your starting weight</b> in the workout. After a
+  warm-up, do one set with a weight you could lift about 10 times, stopping when you have about 2
+  reps left. From the weight and reps, the app estimates the most you could lift once, and works
+  out a weight you can lift with a couple of reps to spare.</p>
   <p>To find your place again, open <b>All workouts in this plan</b> and tick off the ones you’ve done.</p>
 
   <h2>Add it to your phone</h2>

@@ -7,6 +7,7 @@ import {
   convert,
   dayOf,
   daysBetween,
+  findLevel,
   fmtWeight,
   grain,
   lighter,
@@ -14,10 +15,13 @@ import {
   missed,
   needs,
   nextSession,
+  oneRepMax,
   progress,
   resolve,
   sayDay,
+  startWeight,
   step,
+  testCaution,
   type Program,
   type Result,
 } from './progress';
@@ -206,5 +210,33 @@ describe('the next workout', () => {
 
   it('by calendar weeks: finished once the weeks are over', () => {
     expect(nextSession(prog({ pace: 'weeks' }), runner, '2027-06-01').session).toBeUndefined();
+  });
+});
+
+describe('finding where to start', () => {
+  it('estimates a starting weight from a test set stopped 2 reps short', () => {
+    expect(oneRepMax(100, 8)).toBeCloseTo(133.33, 1);
+    expect(oneRepMax(100, 8, 0)).toBeCloseTo(126.67, 1);
+    // 30 lb × 10 → about 42 lb once; for 8 reps with 2 to spare, 31.5, down to the next dumbbell.
+    expect(startWeight(ex('goblet-squat'), 'lb', 30, 10, [8, 12])).toBe(30);
+    expect(startWeight(ex('deadlift'), 'lb', 135, 8, [6, 8])).toBe(140);
+    expect(startWeight(ex('deadlift'), 'kg', 60, 5, [6, 8])).toBe(57.5);
+    expect(startWeight(ex('goblet-squat'), 'lb', 0, 10, [8, 12])).toBe(0);
+  });
+
+  it('warns when the test set was too heavy or too light to measure well', () => {
+    expect(testCaution(2)).toMatch(/^That was heavy/);
+    expect(testCaution(16)).toMatch(/^That was light/);
+    expect(testCaution(3)).toBe('');
+    expect(testCaution(15)).toBe('');
+  });
+
+  it('finds a bodyweight level: easier, harder, or the reps to aim for', () => {
+    expect(findLevel(ex('push-up'), 5, [8, 15])).toEqual({ rung: 'incline-push-up', count: 8, note: 'Start with the easier version: incline push-up.' });
+    expect(findLevel(ex('push-up'), 20, [8, 15])).toMatchObject({ rung: 'decline-push-up', count: 8 });
+    expect(findLevel(ex('push-up'), 12, [8, 15])).toEqual({ count: 10, note: 'Aim for 10 reps a set.' });
+    expect(findLevel(ex('incline-push-up'), 3, [8, 15])).toEqual({ count: 8, note: 'Aim for 8 reps a set.' });
+    expect(findLevel(ex('decline-push-up'), 30, [8, 15])).toEqual({ count: 15, note: 'Aim for 15 reps a set.' });
+    expect(findLevel(ex('step-down'), 9, [8, 12]).count).toBe(8);
   });
 });

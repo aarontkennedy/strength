@@ -5,8 +5,9 @@ plan with or without a spotter, or bodyweight only), and it shows your next work
 weight and reps for each exercise, logs your sets with a rest timer, and works out when to
 add weight. A library of exercises shows each with an animation of good form (the working
 muscles in red, the starting position faint behind, and the weight's path dotted), the cue
-for each position, how to do it, what to watch for, and what can stand in for it. A test to
-find your starting weights, and your history, come next.
+for each position, how to do it, what to watch for, and what can stand in for it. A quick
+test set finds your starting weight (or, for bodyweight exercises, your level), and a history
+keeps every workout.
 
 ```
 npm install

@@ -1004,3 +1004,43 @@ button.btn {
   background: #fff;
   color: #15201c;
 }
+
+/* --- Finding where to start, and history --- */
+
+.test {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--tint);
+  color: var(--on-tint);
+}
+
+.test h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.test p,
+.test ol {
+  margin: 0;
+}
+
+.found {
+  margin: 0;
+  font-weight: 600;
+}
+
+.found:empty {
+  display: none;
+}
+
+.history {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+}
+
+.test .stepper button {
+  background: var(--surface);
+}

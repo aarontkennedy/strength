@@ -160,6 +160,44 @@ export function progress(ex: Exercise, prev: Lift, r: Result, unit: Unit): Outco
   return { lift: { count: next, misses: 0 }, note: `Aim for ${next} ${unitWord} next time.` };
 }
 
+// Finding where to start.
+
+/** Epley's estimate of the most you could lift once, from a set stopped `left` reps short of failure. */
+export const oneRepMax = (weight: number, reps: number, left = 2) => weight * (1 + (reps + left) / 30);
+
+/** A starting weight from a test set: one you could lift for the bottom of the range with about 2 reps to spare. */
+export function startWeight(ex: Exercise, unit: Unit, weight: number, reps: number, range: [number, number]): number {
+  const g = grain(ex, unit);
+  return Math.max(0, Math.floor(oneRepMax(weight, reps) / (1 + (range[0] + 2) / 30) / g) * g);
+}
+
+/** A test set outside 3 to 15 reps gives a rough estimate. */
+export function testCaution(reps: number): string {
+  if (reps < 3) return 'That was heavy for a test, so this is a rough guess. Next time, test with a weight you can lift at least 3 times.';
+  if (reps > 15) return 'That was light for a test, so this is a rough guess. Next time, test with a weight you can lift 15 times at most.';
+  return '';
+}
+
+export interface Level {
+  /** Start with this easier or harder version instead. */
+  rung?: string;
+  count: number;
+  note: string;
+}
+
+/** Where to start a bodyweight exercise, from one set of as many good reps as you can, stopping 2 short. */
+export function findLevel(ex: Exercise, reps: number, range: [number, number]): Level {
+  const [lo, hi] = range;
+  const ladder = ladderOf(ex.id);
+  const at = ladder?.indexOf(ex.id) ?? -1;
+  const easier = ladder && at > 0 ? ladder[at - 1] : undefined;
+  const harder = ladder && at < ladder.length - 1 ? ladder[at + 1] : undefined;
+  if (reps < lo && easier) return { rung: easier, count: lo, note: `Start with the easier version: ${exerciseById(easier)!.name.toLowerCase()}.` };
+  if (reps >= hi + 5 && harder) return { rung: harder, count: lo, note: `That’s easy for you. Start with the harder version: ${exerciseById(harder)!.name.toLowerCase()}.` };
+  const count = Math.min(hi, Math.max(lo, reps - 2));
+  return { count, note: `Aim for ${count} reps a set.` };
+}
+
 // The schedule.
 
 export type Pace = 'workouts' | 'weeks';

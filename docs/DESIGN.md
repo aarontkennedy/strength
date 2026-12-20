@@ -66,6 +66,21 @@ range), or *Form broke* once, takes about 10% off. Bodyweight exercises climb th
 Equipment you mark as missing in Settings swaps a slot for the first of its exercise's
 alternatives that you can do. Weights are in lb or kg; switching converts saved weights.
 
+## Finding where to start
+
+An exercise with no saved weight offers **Find your starting weight** in the workout: a warm-up
+set, then one set of as many good reps as you can, stopping about 2 short. From that weight and
+those reps, `startWeight()` takes Epley's estimate of a one-rep max (counting the 2 reps left)
+and works back to a weight for the bottom of the slot's range with 2 to spare, rounded down.
+Under 3 or over 15 reps it adds a caution. A bodyweight exercise with nothing saved offers
+**Find your level**: well short of the range moves to the easier version, 5 or more past the
+top moves to the harder one (to test again), otherwise it sets the reps to aim for.
+
+## History
+
+Every finished workout, newest first (`#/history`), with each exercise's sets, weight and
+rating; and on each exercise's page, the last five times you did it. Clearing takes two taps.
+
 Everything is in one `localStorage` record, `strength:data` (`src/store.ts`).
 
 ## The list

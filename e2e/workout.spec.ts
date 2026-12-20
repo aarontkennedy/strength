@@ -36,3 +36,25 @@ test('starts a plan, logs a workout, and shows next time’s weight', async ({ p
   await expect(page.getByRole('heading', { name: 'Next: Workout A' })).toBeVisible();
   await expect(page.locator('.next-list')).toContainText('Goblet squat3 × 10–12 at 35 lb');
 });
+
+test('finds a starting weight from a test set, and keeps a history', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#/plans/runner');
+  await page.getByRole('button', { name: 'Start Runner strength' }).click();
+  await page.getByRole('button', { name: 'Start workout' }).click();
+  const squat = page.locator('[data-slot="0"]');
+  await squat.getByRole('button', { name: 'Find your starting weight' }).click();
+  await squat.getByRole('textbox', { name: /Test weight/ }).fill('30');
+  await squat.getByRole('textbox', { name: /Test weight/ }).blur();
+  await squat.getByRole('button', { name: 'Work out my weight' }).click();
+  await expect(squat.locator('[data-found]')).toHaveText('Start at 30 lb. Rest 2 to 3 minutes, then do your sets.');
+  await expect(squat.getByRole('textbox', { name: 'Weight (lb)' })).toHaveValue('30');
+  expect(await noSideways(page)).toBeLessThanOrEqual(0);
+  for (let i = 1; i <= 3; i++) await squat.getByRole('button', { name: `Set ${i}`, exact: true }).click();
+  await page.getByRole('button', { name: 'Finish workout' }).click();
+
+  await page.getByRole('link', { name: 'History' }).click();
+  await expect(page.locator('.history')).toContainText('Goblet squat 3 × 8 at 30 lb');
+  await page.getByRole('link', { name: 'Goblet squat' }).click();
+  await expect(page.getByRole('heading', { name: 'Your last workouts' })).toBeVisible();
+});

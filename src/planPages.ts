@@ -60,14 +60,15 @@ function lastWorkout(d: Data): string {
 export function workoutHomeHtml(today: string): string {
   const d = load();
   const plan = d.program && planById(d.program.plan);
-  if (!d.program || !plan) return plansHtml();
+  const history = d.history.length ? '<p><a class="btn secondary wide" href="#/history">History</a></p>' : '';
+  if (!d.program || !plan) return plansHtml() + history;
   const next = nextSession(d.program, plan, today);
   const s = next.session;
   if (!s) {
     return `<section class="card"><h2>You finished ${esc(plan.name)}!</h2>
 <p>Well done. Start it again to keep going with your new weights, or pick another plan.</p>
 <p class="buttons"><button type="button" class="btn" data-again>Start it again</button><a class="btn secondary" href="#/plans">Pick another plan</a></p></section>
-${lastWorkout(d)}`;
+${lastWorkout(d)}${history}`;
   }
   const going = d.current?.session === s.index;
   const items = s.workout.slots
@@ -86,7 +87,7 @@ ${lastWorkout(d)}`;
   <button type="button" class="btn wide" data-start-workout>${going ? 'Continue workout' : 'Start workout'}</button>
 </section>
 ${lastWorkout(d)}
-<p class="buttons"><a class="btn secondary wide" href="#/program">All workouts in this plan</a><a class="btn secondary wide" href="#/plans">Other plans</a></p>`;
+<p class="buttons"><a class="btn secondary wide" href="#/program">All workouts in this plan</a><a class="btn secondary wide" href="#/history">History</a><a class="btn secondary wide" href="#/plans">Other plans</a></p>`;
 }
 
 /** Starts (or continues) the next workout, then shows it. */

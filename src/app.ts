@@ -21,6 +21,7 @@ import {
 import type { Pace, Unit } from './progress';
 import { load, save, setUnit } from './store';
 import { mountAbout } from './about';
+import { clearHistory, historyHtml } from './history';
 import { BACK_ICON, GEAR_ICON, INFO_ICON, LIST_ICON, SHARE_ICON, WORKOUT_ICON } from './icons';
 import { CHEVRON, esc } from './html';
 import { APP, openShareSheet, shareLinks } from './share';
@@ -161,6 +162,20 @@ function showProgram(root: HTMLElement): void {
   });
 }
 
+function showHistory(root: HTMLElement): void {
+  root.innerHTML = `${backBar('#/', 'Workout')}<main class="page"><h1>History</h1>${historyHtml()}</main>`;
+  const clear = root.querySelector<HTMLButtonElement>('[data-clear]');
+  clear?.addEventListener('click', () => {
+    if (!clear.dataset.sure) {
+      clear.dataset.sure = 'yes';
+      clear.textContent = 'Tap again to clear all your history';
+      return;
+    }
+    clearHistory();
+    showHistory(root);
+  });
+}
+
 function showAbout(root: HTMLElement): void {
   root.innerHTML = `${subHeader('About')}<main class="page prose about"></main>`;
   mountAbout(root.querySelector<HTMLElement>('.about')!);
@@ -248,6 +263,10 @@ export function startApp(root: HTMLElement): () => void {
       back = { href: '#/workout', label: 'Workout' };
       root.innerHTML = `${backBar('#/', 'Workout')}<main class="page workout"></main>`;
       page = new WorkoutPage(root, () => (location.hash = '#/'));
+    } else if (hash === '#/history') {
+      document.title = `History - ${APP}`;
+      back = { href: '#/history', label: 'History' };
+      showHistory(root);
     } else if (hash === '#/about') {
       document.title = `About - ${APP}`;
       showAbout(root);

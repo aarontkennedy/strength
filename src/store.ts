@@ -29,7 +29,8 @@ export interface Done {
   title: string;
   unit: Unit;
   changes: string[];
-  entries: { ex: string; weight?: number; sets: number[]; rating?: Rating }[];
+  /** `secs`: the sets were held for seconds, not counted in reps. */
+  entries: { ex: string; weight?: number; secs?: boolean; sets: number[]; rating?: Rating }[];
 }
 
 export interface Data {
