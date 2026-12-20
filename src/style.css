@@ -586,7 +586,7 @@ a {
   font-size: var(--text-sm);
 }
 
-/* --- Tabs: Knots and Compass, along the bottom of the two lists --- */
+/* --- Tabs: Workout and Exercises, along the bottom of the two tabs --- */
 
 .page.tabbed {
   padding-bottom: calc(var(--tab-bar) + var(--space-5));
@@ -635,4 +635,372 @@ a {
 .tabbar svg .fill {
   fill: currentColor;
   stroke: none;
+}
+
+/* --- Plans and the Workout tab --- */
+
+.muted {
+  color: var(--muted);
+}
+
+.plan-list,
+.next-list,
+.slot-list,
+.changes,
+.ticks,
+.slots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.plan-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.plan-card,
+.card {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.card {
+  margin-bottom: var(--space-4);
+}
+
+.card h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.plan-name {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.plan-meta,
+.card-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.plan-goal {
+  font-size: var(--text-sm);
+}
+
+.plan-on {
+  margin: 0 0 var(--space-3);
+  font-weight: 600;
+}
+
+.next-list {
+  margin: var(--space-2) 0 var(--space-4);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.next-list li {
+  display: grid;
+}
+
+.next-list span,
+.changes li {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.changes {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.btn.wide {
+  width: 100%;
+}
+
+button.btn {
+  border: 0;
+  font: 600 var(--text-md) var(--font);
+}
+
+.buttons {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.phase h2,
+.plan h2 {
+  margin: var(--space-5) 0 var(--space-1);
+  font-size: var(--text-lg);
+}
+
+.phase h3 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--text-md);
+}
+
+.slot-list li {
+  padding: var(--space-1) 0;
+}
+
+.swap {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.start,
+.stop {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.choice {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.choice legend {
+  margin-bottom: var(--space-2);
+  font-weight: 700;
+}
+
+.choice label,
+.tick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.choice span {
+  display: grid;
+  font-size: var(--text-sm);
+}
+
+.choice b {
+  font-size: var(--text-md);
+}
+
+.choice input,
+.tick input {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.ticks {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.tick span:not(.tag) {
+  flex: 1;
+}
+
+.tag {
+  flex: none;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.tag.muted {
+  background: var(--tint);
+  color: var(--muted);
+}
+
+/* --- The workout in progress --- */
+
+.workout h1 {
+  margin-top: 0;
+}
+
+.slots {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.slot {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.slot.done {
+  border-color: var(--accent);
+}
+
+.slot-head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.slot-head .fig {
+  flex: none;
+  width: 96px;
+}
+
+.slot-note,
+.hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.field-label {
+  margin: 0;
+  font-weight: 600;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.stepper button {
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--on-tint);
+  font: 700 var(--text-lg) var(--font);
+}
+
+.stepper input,
+.stepper-value {
+  width: 4.5em;
+  min-height: var(--tap);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font: 700 var(--text-lg) var(--font);
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.sets,
+.rate-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.sets button,
+.rate-buttons button {
+  flex: 1 1 0;
+  min-width: 4.5em;
+  min-height: var(--tap);
+  padding: 0 var(--space-2);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  font: 600 var(--text-sm) var(--font);
+}
+
+.rate-buttons button {
+  flex-basis: 40%;
+  border-color: var(--border);
+}
+
+.sets button[aria-pressed='true'],
+.rate-buttons button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.rate {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.finish {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-5) 0 calc(var(--tab-bar) + var(--space-5));
+}
+
+.rest {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) max(var(--space-4), env(safe-area-inset-right)) calc(var(--space-2) + env(safe-area-inset-bottom)) max(var(--space-4), env(safe-area-inset-left));
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.rest-time {
+  flex: 1;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rest button {
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--on-accent);
+  color: var(--accent);
+  font: 600 var(--text-sm) var(--font);
+}
+
+.rest.over {
+  background: var(--work);
+  color: #fff;
+}
+
+.rest.over button {
+  background: #fff;
+  color: #15201c;
 }

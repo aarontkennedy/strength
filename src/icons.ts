@@ -15,3 +15,11 @@ export const NEXT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M
 export const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M8 5.5v13l10.5-6.5z"/></svg>';
 export const PAUSE_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
+
+// The tab bar's icons.
+/** A dumbbell: the Workout tab. */
+export const WORKOUT_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12h8"/><rect x="4" y="7" width="4" height="10" rx="1"/><rect x="16" y="7" width="4" height="10" rx="1"/><path d="M2 10v4M22 10v4"/></svg>';
+/** A list with bullets: the Exercises tab. */
+export const LIST_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="fill" cx="4.5" cy="6" r="1.5"/><circle class="fill" cx="4.5" cy="12" r="1.5"/><circle class="fill" cx="4.5" cy="18" r="1.5"/><path d="M9 6h12M9 12h12M9 18h12"/></svg>';

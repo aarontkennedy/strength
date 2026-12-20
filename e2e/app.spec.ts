@@ -5,6 +5,7 @@ const COUNT = 43;
 test('opens an exercise from the list and steps through its positions', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
+  await page.getByRole('link', { name: 'Exercises' }).click();
   await expect(page.getByRole('heading', { name: 'Exercises', exact: true })).toBeVisible();
   await expect(page.locator('.ex-card')).toHaveCount(COUNT);
 
@@ -37,7 +38,7 @@ test('plays on a loop, and pauses', async ({ page }) => {
 
 test('the list and every exercise page fit the phone screen without sideways scrolling', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('./');
+  await page.goto('./#/exercises');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 'list').toBeLessThanOrEqual(0);
   const hrefs = await page.locator('.ex-card').evaluateAll((els) => els.map((e) => e.getAttribute('href')!));
   for (const href of hrefs) {
@@ -48,7 +49,7 @@ test('the list and every exercise page fit the phone screen without sideways scr
 });
 
 test('narrows the list to one kind of movement', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/exercises');
   await page.getByRole('button', { name: 'Calves & feet' }).click();
   await expect(page.locator('.ex-card:visible')).toHaveCount(5);
   await page.getByRole('link', { name: /Towel scrunch/ }).click();

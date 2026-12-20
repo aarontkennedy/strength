@@ -32,6 +32,42 @@ position show under the buttons. Normal speed or Slow is remembered. With the ph
 reduce motion nothing moves smoothly: the page opens paused, and the positions change in
 place, a few seconds apart while playing.
 
+## Tabs
+
+Two tabs along the bottom: **Workout** (the plans, or your next workout) and **Exercises**
+(the library). Settings and About go back to whichever tab you came from; an exercise's page
+goes back to the page that linked to it.
+
+## Plans
+
+Plans live in `src/plans.ts`: phases of a few weeks, each with workouts done in turn (A, B,
+A...) a set number of times a week. Each slot is an exercise, its sets, a rep (or seconds)
+range and the rest between sets. A slot marked `bw` is done with bodyweight only.
+
+Starting a plan asks how it moves on: **by workouts done** (the next workout is the first not
+ticked off) or **by calendar weeks** (the next is the first not done in this week or later;
+earlier ones show as missed). The plan's workout list has a checkbox for each workout, the
+way to find your place again if the data is lost; there's no backup.
+
+## Workouts and adding weight
+
+Each exercise of the workout has its target, a weight stepper (or typed weight), a reps or
+seconds stepper, a button per set and, once all sets are done, *How did it feel?* (Easy, Just
+right, Too hard, Form broke). Tapping a set logs it at the stepper's count and starts the rest
+timer, a bar along the bottom that survives looking at an exercise and coming back.
+
+Finishing applies double progression (`progress()` in `src/progress.ts`): at the top of the
+range on every set without *Too hard*, add a step (10 lb / 5 kg for legs and machines,
+5 lb / 2.5 kg for upper-body barbell lifts, the next dumbbell) and go back to the bottom of
+the range; otherwise aim for one more rep. Two misses in a row (*Too hard*, or short of the
+range), or *Form broke* once, takes about 10% off. Bodyweight exercises climb the `LADDERS`
+(incline push-up, push-up, decline push-up...) instead. A phase marked `hold` adds nothing.
+
+Equipment you mark as missing in Settings swaps a slot for the first of its exercise's
+alternatives that you can do. Weights are in lb or kg; switching converts saved weights.
+
+Everything is in one `localStorage` record, `strength:data` (`src/store.ts`).
+
 ## The list
 
 Chips narrow the list to one kind of movement: hinge, squat and lunge, push, pull, core,

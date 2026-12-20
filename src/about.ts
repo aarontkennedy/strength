@@ -28,6 +28,16 @@ const html = `
   <p>Use safety bars, a spotter, or dumbbells you can drop safely for anything heavy you lift over
   your body. The app is provided as is, without any warranty, and you train at your own risk.</p>
 
+  <h2>How the plans work</h2>
+  <p>Each exercise has a range of reps, like 3 sets of 8 to 12. Keep the same weight and add a rep
+  or two each time, until you reach the top of the range on every set. Then the app adds weight
+  and you start again at the bottom: 10 lb (5 kg) for leg lifts and machines, 5 lb (2.5 kg) for
+  upper-body barbell lifts, and the next dumbbell up.</p>
+  <p>After each exercise, say how it felt. <b>Too hard</b> (or falling short of the range) twice
+  in a row, or <b>Form broke</b> once, takes about 10% off. For bodyweight exercises, the app moves
+  you to a harder or easier version instead.</p>
+  <p>To find your place again, open <b>All workouts in this plan</b> and tick off the ones you’ve done.</p>
+
   <h2>Add it to your phone</h2>
   <p>Add Strength to your home screen and it opens full screen like any other app, without
   the browser’s address bar.</p>
@@ -52,7 +62,7 @@ const html = `
   <b>Home screen</b>.</p>
   <p>From then on, open Strength from its icon on your home screen. Open it once while
   you’re online, and after that it works anywhere.</p>
-  <p>To send Strength to someone else, tap the <b>Share</b> button at the top of the list:
+  <p>To send Strength to someone else, tap the <b>Share</b> button at the top of the Workout or Exercises tab:
   three dots joined by lines. You can send it by text or email.</p>
 
   <h2>Feedback</h2>

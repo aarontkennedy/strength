@@ -20,7 +20,7 @@ describe('the About page', () => {
   it('says the plans are AI-made, then covers safety, installing, feedback, privacy and copyright', () => {
     const main = mount();
     const headings = [...main.querySelectorAll('h2')].map((h) => h.textContent);
-    expect(headings).toEqual(['Made with AI: check it', 'Use it safely', 'Add it to your phone', 'Feedback', 'Privacy', 'Copyright', 'Third-party software']);
+    expect(headings).toEqual(['Made with AI: check it', 'Use it safely', 'How the plans work', 'Add it to your phone', 'Feedback', 'Privacy', 'Copyright', 'Third-party software']);
     expect(main.textContent).toContain('grain of salt');
     expect(main.textContent).toContain('personal trainer');
     expect(main.textContent).toContain(`© 2026 ${OWNER}`);

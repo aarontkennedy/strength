@@ -1,9 +1,12 @@
 # Strength
 
-An offline phone web app for strength training: a library of exercises, each with an
-animation of good form (the working muscles in red, the starting position faint behind, and
-the weight's path dotted), the cue for each position, how to do it, what to watch for, and
-what can stand in for it. Training plans, starting weights and when to add weight come next.
+An offline phone web app for strength training. Pick a plan (runner strength, a full gym
+plan with or without a spotter, or bodyweight only), and it shows your next workout with the
+weight and reps for each exercise, logs your sets with a rest timer, and works out when to
+add weight. A library of exercises shows each with an animation of good form (the working
+muscles in red, the starting position faint behind, and the weight's path dotted), the cue
+for each position, how to do it, what to watch for, and what can stand in for it. A test to
+find your starting weights, and your history, come next.
 
 ```
 npm install

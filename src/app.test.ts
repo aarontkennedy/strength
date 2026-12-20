@@ -33,20 +33,26 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const list = () => {
+  location.hash = '#/exercises';
+  stop = startApp(root());
+};
+
 describe('the list', () => {
   it('shows every exercise with its picture, linking to its page', () => {
-    stop = startApp(root());
+    list();
     const cards = root().querySelectorAll<HTMLAnchorElement>('.ex-card');
     expect(cards).toHaveLength(EXERCISES.length);
     expect(cards[0].getAttribute('href')).toBe('#/x/deadlift');
     expect(cards[0].textContent).toContain('Barbell deadlift');
     expect(cards[0].querySelector('svg')).not.toBeNull();
     expect($('h1').textContent).toBe('Exercises');
-    expect(document.title).toBe('Strength');
+    expect(document.title).toBe('Exercises - Strength');
+    expect($('.tabbar [aria-current="page"]').textContent).toBe('Exercises');
   });
 
   it('filters by kind of movement, and keeps the filter', () => {
-    stop = startApp(root());
+    list();
     const shown = () => [...root().querySelectorAll<HTMLElement>('.ex-list li')].filter((li) => !li.hidden).map((li) => li.dataset.ex);
     const pulls = EXERCISES.filter((e) => e.pattern === 'pull').map((e) => e.id);
     expect(shown()).toHaveLength(EXERCISES.length);
@@ -57,7 +63,9 @@ describe('the list', () => {
     expect($('[data-filter="pull"]').getAttribute('aria-pressed')).toBe('true');
     expect($('[data-filter="all"]').getAttribute('aria-pressed')).toBe('false');
     go('#/x/pull-up');
-    go('#/');
+    expect($('.back').getAttribute('href')).toBe('#/exercises');
+    expect($('.back').textContent).toBe('All exercises');
+    go('#/exercises');
     expect(shown()).toEqual(pulls);
     click('[data-filter="all"]');
     expect(shown()).toHaveLength(EXERCISES.length);
@@ -91,10 +99,11 @@ describe('the list', () => {
     expect($('[aria-label="About"]').getAttribute('href')).toBe('#/about');
   });
 
-  it('is where an unknown address goes', () => {
+  it('sends an unknown address to the Workout tab', () => {
     location.hash = '#/x/nope';
     stop = startApp(root());
-    expect($('h1').textContent).toBe('Exercises');
+    expect($('h1').textContent).toBe('Workout');
+    expect(document.title).toBe('Strength');
   });
 });
 
@@ -269,6 +278,10 @@ describe('Settings and About', () => {
     click('[data-appearance="auto"]');
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect($('.back-icon').getAttribute('href')).toBe('#/');
+    go('#/exercises');
+    go('#/settings');
+    expect($('.back-icon').getAttribute('href')).toBe('#/exercises');
+    expect($('.back-icon').getAttribute('aria-label')).toBe('Back to exercises');
   });
 
   it('shows the About page', () => {
