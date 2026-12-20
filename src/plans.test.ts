@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { exerciseById } from './exercises';
-import { LADDERS, PLANS, planById, sessionsOf, weeksOf } from './plans';
+import { LADDERS, PLANS, minutesOf, minutesRange, planById, sessionsOf, weeksOf } from './plans';
 import { loadOf, needs } from './progress';
 
 describe('the plans', () => {
@@ -10,6 +10,19 @@ describe('the plans', () => {
     expect(planById('gym-solo')!.id).toBe('gym');
     expect(planById('runner')!.name).toBe('Runner strength');
     expect(planById('nope')).toBeUndefined();
+  });
+
+  it('estimate how long each workout takes, to the nearest 5 minutes', () => {
+    const gym = planById('gym')!;
+    expect(minutesOf(gym.phases[0].workouts[0])).toBe(35);
+    expect(minutesOf(gym.phases[1].workouts[0])).toBe(50);
+    expect(minutesRange(gym)).toEqual([30, 50]);
+    expect(minutesRange(planById('bodyweight')!)).toEqual([25, 35]);
+    for (const w of PLANS.flatMap((p) => p.phases.flatMap((ph) => ph.workouts))) {
+      expect(minutesOf(w) % 5, w.name).toBe(0);
+      expect(minutesOf(w), w.name).toBeGreaterThanOrEqual(20);
+      expect(minutesOf(w), w.name).toBeLessThanOrEqual(60);
+    }
   });
 
   for (const plan of PLANS) {

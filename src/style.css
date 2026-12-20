@@ -1048,3 +1048,7 @@ button.btn {
 .spotter {
   margin-block: var(--space-3);
 }
+
+.plan-meta span {
+  white-space: nowrap;
+}

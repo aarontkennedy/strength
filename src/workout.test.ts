@@ -47,7 +47,7 @@ describe('choosing and starting a plan', () => {
     const cards = $$('.plan-card');
     expect(cards.map((c) => c.getAttribute('href'))).toEqual(['#/plans/runner', '#/plans/gym', '#/plans/bodyweight']);
     expect(cards[0].textContent).toContain('1–2 workouts a week · 11 weeks');
-    expect(cards[1].textContent).toContain('3 workouts a week · 10 weeks');
+    expect(cards[1].textContent).toContain('3 workouts a week · 10 weeks · 30–50 min a workout');
   });
 
   it('shows a plan’s phases and workouts, and starts it by calendar weeks if asked', () => {
@@ -336,6 +336,21 @@ describe('a workout', () => {
     begin('gym');
     expect($(`${slot(0)} .slot-head`).getAttribute('href')).toBe('#/x/leg-press');
     expect($(`${slot(0)} .slot-note`).textContent).toBe('Instead of barbell back squat, which needs squat rack.');
+  });
+});
+
+describe('how long a workout takes', () => {
+  it('shows on the plan’s page, the next workout and the workout itself', () => {
+    stop = startApp(root());
+    go('#/plans/gym');
+    expect($('.facts').textContent).toContain('30–50 min a workout');
+    expect($('.phase h3').textContent).toBe('Workout A · about 35 min');
+    click('[data-start-plan]');
+    follow();
+    expect($('.next').textContent).toContain('About 35 minutes, with warm-up and rests');
+    click('[data-start-workout]');
+    follow();
+    expect($('.card-note').textContent).toBe('Week 1 · Learn the lifts · about 35 min');
   });
 });
 

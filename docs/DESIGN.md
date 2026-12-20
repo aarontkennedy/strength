@@ -46,7 +46,10 @@ range and the rest between sets. A slot marked `bw` is done with bodyweight only
 
 Starting a plan asks how it moves on: **by workouts done** (the next workout is the first not
 ticked off) or **by calendar weeks** (the next is the first not done in this week or later;
-earlier ones show as missed). The plan's workout list has a checkbox for each workout, the
+earlier ones show as missed). `minutesOf` estimates how long a workout takes, to the nearest
+5 minutes (5 to warm up, about 3 s a rep or the hold, the rests, warm-up sets for barbell and
+leg press lifts, and moving between exercises). It's shown on the plan cards and pages, the
+next workout and the workout itself, to help find time for it. The plan's workout list has a checkbox for each workout, the
 way to find your place again if the data is lost; there's no backup.
 
 ## Workouts and adding weight

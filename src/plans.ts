@@ -1,7 +1,7 @@
 // The training plans: each is a few phases, each phase a few weeks of the same workouts in
 // turn (A, B, A, B...). A workout is a list of slots: an exercise, its sets, the range of
 // reps (or seconds) to aim for, and the rest between sets.
-import type { Equipment } from './exercises';
+import { exerciseById, type Equipment } from './exercises';
 
 export interface Slot {
   ex: string;
@@ -329,6 +329,30 @@ export const PLANS: Plan[] = [runner, gym, bodyweight];
 export const RENAMED: Record<string, string> = { barbell: 'gym', 'gym-solo': 'gym' };
 
 export const planById = (id: string) => PLANS.find((p) => p.id === (RENAMED[id] ?? id));
+
+/**
+ * About how long a workout takes, to the nearest 5 minutes: 5 minutes to warm up, about 3
+ * seconds a rep (or the hold) plus getting set for each set, the rests between sets, warm-up
+ * sets for the heavy barbell and machine lifts, and moving on to each exercise.
+ */
+export function minutesOf(w: Workout): number {
+  let secs = 5 * 60;
+  for (const slot of w.slots) {
+    const ex = exerciseById(slot.ex)!;
+    const held = ex.load === 'time' && !slot.reps;
+    const heavy = !slot.bw && (ex.equipment.includes('barbell') || ex.equipment.includes('leg-press'));
+    const mid = (slot.range[0] + slot.range[1]) / 2;
+    const set = (held ? mid : mid * 3) * (ex.perSide ? 2 : 1) + 15;
+    secs += slot.sets * set + (slot.sets - 1) * slot.rest + 45 + (heavy ? 150 : 0);
+  }
+  return Math.round(secs / 300) * 5;
+}
+
+/** The shortest and longest workouts of a plan, in minutes. */
+export function minutesRange(plan: Plan): [number, number] {
+  const all = plan.phases.flatMap((p) => p.workouts.map(minutesOf));
+  return [Math.min(...all), Math.max(...all)];
+}
 
 export const weeksOf = (plan: Plan) => plan.phases.reduce((n, p) => n + p.weeks, 0);
 

@@ -3,7 +3,7 @@
 // works out next time's weights, ticks the workout off, and goes back to the Workout tab.
 // An exercise with no weight (or reps) saved yet has a short test to find where to start.
 import { exerciseById, type Exercise } from './exercises';
-import { planById, sessionsOf, type Plan, type Session } from './plans';
+import { minutesOf, planById, sessionsOf, type Plan, type Session } from './plans';
 import {
   RATINGS,
   findLevel,
@@ -120,7 +120,7 @@ export class WorkoutPage {
 </li>`;
       })
       .join('');
-    return `<p class="card-note">Week ${this.session.week + 1} · ${esc(phase.name)}</p>
+    return `<p class="card-note">Week ${this.session.week + 1} · ${esc(phase.name)} · about ${minutesOf(this.session.workout)} min</p>
 <h1>${esc(this.session.workout.name)}</h1>
 ${phase.note ? `<p class="summary">${esc(phase.note)}</p>` : ''}
 ${spotterHtml(d, this.session.workout.slots)}

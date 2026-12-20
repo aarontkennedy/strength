@@ -1,7 +1,7 @@
 // The Workout tab: the plans to choose from, or, once you've started one, your next workout.
 // Also each plan's page (what's in it, and Start) and the list of the plan's workouts to tick off.
 import { EQUIPMENT, type Exercise } from './exercises';
-import { PLANS, planById, sessionsOf, weeksOf, type Plan, type Session, type Slot } from './plans';
+import { PLANS, minutesOf, minutesRange, planById, sessionsOf, weeksOf, type Plan, type Session, type Slot } from './plans';
 import { SPOTTED, aim, dayOf, fmtWeight, missed, nextSession, resolve, sayDay, type Pace, type Resolved } from './progress';
 import { load, save, type Data, type Entry } from './store';
 import { keySvg } from './art';
@@ -52,13 +52,17 @@ const perWeek = (plan: Plan) => {
   const hi = Math.max(...n);
   return lo === hi ? `${plural(lo, 'workout')} a week` : `${lo}–${hi} workouts a week`;
 };
+const minutes = (plan: Plan) => {
+  const [lo, hi] = minutesRange(plan);
+  return lo === hi ? `About ${lo} min a workout` : `${lo}–${hi} min a workout`;
+};
 const sessionTitle = (plan: Plan, s: Session) => `Week ${s.week + 1} of ${weeksOf(plan)} · ${plan.phases[s.phase].name}`;
 
 /** The plans to choose from. */
 export function plansHtml(): string {
   return `<p class="summary">Pick a plan to start. Each one tells you what to do each workout, how much to lift, and when to add weight.</p>
 <ul class="plan-list">${PLANS.map(
-    (p) => `<li><a class="plan-card" href="#/plans/${p.id}"><span class="plan-name">${esc(p.name)}</span><span class="plan-meta">${perWeek(p)} · ${weeksOf(p)} weeks</span><span class="plan-goal">${esc(p.goal)}</span></a></li>`,
+    (p) => `<li><a class="plan-card" href="#/plans/${p.id}"><span class="plan-name">${esc(p.name)}</span><span class="plan-meta">${[perWeek(p), `${weeksOf(p)} weeks`, minutes(p)].map((m) => `<span>${m}</span>`).join(' · ')}</span><span class="plan-goal">${esc(p.goal)}</span></a></li>`,
   ).join('')}</ul>`;
 }
 
@@ -105,6 +109,7 @@ ${lastWorkout(d)}${history}`;
 <section class="card next">
   <p class="card-note">${esc(sessionTitle(plan, s))}</p>
   <h2>Next: ${esc(s.workout.name)}</h2>
+  <p class="card-note">About ${minutesOf(s.workout)} minutes, with warm-up and rests</p>
   ${next.from ? `<p class="card-note">This week’s workouts are done. This one is for the week starting ${esc(sayDay(next.from))}.</p>` : ''}
   <ul class="next-list">${items}</ul>
   ${spotterHtml(d, s.workout.slots)}
@@ -149,7 +154,7 @@ export function planHtml(plan: Plan): string {
       (p) => `<section class="phase"><h2>${esc(p.name)}</h2>
 <p class="card-note">${plural(p.weeks, 'week')}, ${plural(p.perWeek, 'workout')} a week</p>
 ${p.note ? `<p>${esc(p.note)}</p>` : ''}
-${p.workouts.map((w) => `<h3>${esc(w.name)}</h3><ul class="slot-list">${w.slots.map((slot) => slotLine(slot, d)).join('')}</ul>`).join('')}</section>`,
+${p.workouts.map((w) => `<h3>${esc(w.name)} <span class="muted">· about ${minutesOf(w)} min</span></h3><ul class="slot-list">${w.slots.map((slot) => slotLine(slot, d)).join('')}</ul>`).join('')}</section>`,
     )
     .join('');
   const start = on
@@ -161,7 +166,7 @@ ${p.workouts.map((w) => `<h3>${esc(w.name)}</h3><ul class="slot-list">${w.slots.
 ${current ? `<p class="card-note">This replaces your current plan, ${esc(current.name)}. Your weights are kept.</p>` : ''}
 <button type="button" class="btn wide" data-start-plan>Start ${esc(plan.name)}</button>`;
   return `<p class="summary">${esc(plan.goal)}</p>
-<p class="facts"><span>${perWeek(plan)}</span><span>${weeksOf(plan)} weeks</span></p>
+<p class="facts"><span>${perWeek(plan)}</span><span>${weeksOf(plan)} weeks</span><span>${minutes(plan)}</span></p>
 ${plan.about.map((a) => `<p>${esc(a)}</p>`).join('')}
 <h2>You’ll need</h2>
 <ul class="how">${plan.gear.map((g) => `<li>${EQUIPMENT[g]}${d.missing.includes(g) ? ' <span class="muted">(you don’t have this: the app swaps in something else)</span>' : ''}</li>`).join('')}</ul>
