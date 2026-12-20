@@ -390,8 +390,8 @@ export const EXERCISES: Exercise[] = [
       'Squatting heavy without safeties or a spotter.',
     ],
     alternatives: [
+      { id: 'leg-press', why: 'Loads the legs heavily with no balance or bar on your back, and safe alone.' },
       { id: 'goblet-squat', why: 'A dumbbell held at your chest: easier to learn and needs no rack.' },
-      { id: 'leg-press', why: 'Loads the legs heavily with no balance or bar on your back.' },
       { id: 'bulgarian-split-squat', why: 'One leg at a time, heavy work with lighter weights.' },
     ],
     anim: {

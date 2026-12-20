@@ -50,9 +50,20 @@ describe('resolve', () => {
 
   it('swaps in the first alternative you can do', () => {
     const r = resolve(slot('back-squat'), ['rack'], {});
-    expect(r.ex.id).toBe('goblet-squat');
+    expect(r.ex.id).toBe('leg-press');
     expect(r.swap).toEqual({ from: ex('back-squat'), missing: ['rack'] });
-    expect(resolve(slot('back-squat'), ['rack', 'dumbbells'], {}).ex.id).toBe('leg-press');
+    expect(resolve(slot('back-squat'), ['rack', 'leg-press'], {}).ex.id).toBe('goblet-squat');
+  });
+
+  it('swaps out the lifts that need a spotter when you have none, for ones that don’t', () => {
+    expect(resolve(slot('bench-press'), [], {}, true).ex.id).toBe('bench-press');
+    const r = resolve(slot('bench-press'), [], {}, false);
+    expect(r.ex.id).toBe('db-bench-press');
+    expect(r.swap).toEqual({ from: ex('bench-press'), missing: [], spotter: true });
+    expect(resolve(slot('back-squat'), [], {}, false).ex.id).toBe('leg-press');
+    // The leg press's first alternative is the back squat: not without a spotter.
+    expect(resolve(slot('leg-press'), ['leg-press'], {}, false).ex.id).toBe('goblet-squat');
+    expect(resolve(slot('leg-press'), ['leg-press'], {}, true).ex.id).toBe('back-squat');
   });
 
   it('keeps the exercise if nothing else fits', () => {

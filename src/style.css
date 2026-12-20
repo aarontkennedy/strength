@@ -1044,3 +1044,7 @@ button.btn {
 .test .stepper button {
   background: var(--surface);
 }
+
+.spotter {
+  margin-block: var(--space-3);
+}

@@ -35,22 +35,32 @@ export const ladderOf = (id: string) => LADDERS.find((l) => l.includes(id));
 export interface Resolved {
   ex: Exercise;
   load: Load;
-  /** Swapped in for the plan's exercise, which needs equipment you don't have. */
-  swap?: { from: Exercise; missing: Equipment[] };
+  /** Swapped in for the plan's exercise, which needs equipment you don't have, or a spotter. */
+  swap?: { from: Exercise; missing: Equipment[]; spotter?: boolean };
 }
+
+/** Lifts that can pin you if a rep fails: done only with a spotter or safety bars. */
+export const SPOTTED = new Set(['back-squat', 'bench-press']);
 
 /**
  * The exercise you'll do for a slot: the plan's, or the harder or easier version you've moved
- * to, or, if that needs equipment you don't have, its first alternative that doesn't.
+ * to, or, if that needs equipment you don't have (or a spotter you don't have today), its first
+ * alternative that doesn't.
  */
-export function resolve(slot: Slot, missing: Equipment[], rungs: Record<string, string>): Resolved {
+export function resolve(slot: Slot, missing: Equipment[], rungs: Record<string, string>, spotter = true): Resolved {
   const base = exerciseById(rungs[slot.ex] ?? slot.ex)!;
   const lacking = needs(base, slot.bw).filter((e) => missing.includes(e));
-  if (lacking.length) {
+  const alone = !spotter && SPOTTED.has(base.id);
+  if (lacking.length || alone) {
     const fits = (a: Exercise) =>
-      needs(a, slot.bw).every((e) => !missing.includes(e)) && (!slot.bw || a.load !== 'weight' || !!ladderOf(a.id));
+      needs(a, slot.bw).every((e) => !missing.includes(e)) &&
+      (spotter || !SPOTTED.has(a.id)) &&
+      (!slot.bw || a.load !== 'weight' || !!ladderOf(a.id));
     const alt = base.alternatives.map((a) => exerciseById(a.id)!).find(fits);
-    if (alt) return { ex: alt, load: loadOf(slot, alt), swap: { from: base, missing: lacking } };
+    if (alt) {
+      const swap = lacking.length ? { from: base, missing: lacking } : { from: base, missing: [], spotter: true };
+      return { ex: alt, load: loadOf(slot, alt), swap };
+    }
   }
   return { ex: base, load: loadOf(slot, base) };
 }

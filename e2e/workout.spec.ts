@@ -5,28 +5,36 @@ const noSideways = (page: import('@playwright/test').Page) => page.evaluate(() =
 test('starts a plan, logs a workout, and shows next time’s weight', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
-  await page.getByRole('link', { name: /Full gym: no spotter/ }).click();
+  await page.getByRole('link', { name: /Full gym/ }).click();
   expect(await noSideways(page)).toBeLessThanOrEqual(0);
-  await page.getByRole('button', { name: 'Start Full gym: no spotter' }).click();
+  await page.getByRole('button', { name: 'Start Full gym' }).click();
   await expect(page.getByRole('heading', { name: 'Next: Workout A' })).toBeVisible();
   expect(await noSideways(page)).toBeLessThanOrEqual(0);
 
+  const spotter = page.getByRole('checkbox', { name: 'I have a spotter or safety bars today' });
+  await expect(page.locator('.next-list')).toContainText('Leg press');
+  await spotter.check();
+  await expect(page.locator('.next-list')).toContainText('Barbell back squat');
+  await spotter.uncheck();
+  await expect(page.locator('.next-list')).toContainText('Leg press');
+
   await page.getByRole('button', { name: 'Start workout' }).click();
   await expect(page.getByRole('heading', { name: 'Workout A' })).toBeVisible();
-  const squat = page.locator('[data-slot="0"]');
-  await squat.getByRole('textbox', { name: /Weight/ }).fill('30');
-  await squat.getByRole('textbox', { name: /Weight/ }).blur();
-  await squat.getByRole('button', { name: 'More reps' }).click();
-  await squat.getByRole('button', { name: 'More reps' }).click();
-  for (let i = 1; i <= 3; i++) await squat.getByRole('button', { name: `Set ${i}`, exact: true }).click();
-  await expect(page.locator('[data-rest-time]')).toHaveText(/^Rest 1:(30|29)$/);
-  await squat.getByRole('button', { name: 'Just right' }).click();
+  const legs = page.locator('[data-slot="0"]');
+  await expect(legs.locator('.slot-head')).toContainText('Leg press');
+  await legs.getByRole('textbox', { name: /Weight/ }).fill('100');
+  await legs.getByRole('textbox', { name: /Weight/ }).blur();
+  await legs.getByRole('button', { name: 'More reps' }).click();
+  await legs.getByRole('button', { name: 'More reps' }).click();
+  for (let i = 1; i <= 3; i++) await legs.getByRole('button', { name: `Set ${i}`, exact: true }).click();
+  await expect(page.locator('[data-rest-time]')).toHaveText(/^Rest (2:00|1:59)$/);
+  await legs.getByRole('button', { name: 'Just right' }).click();
   await page.getByRole('button', { name: 'Skip' }).click();
   expect(await noSideways(page)).toBeLessThanOrEqual(0);
 
   await page.getByRole('button', { name: 'Finish workout' }).click();
   await expect(page.getByRole('heading', { name: 'Next: Workout B' })).toBeVisible();
-  await expect(page.locator('.changes')).toContainText('Goblet squat: Up to 35 lb next time.');
+  await expect(page.locator('.changes')).toContainText('Leg press: Up to 110 lb next time.');
 
   await page.reload();
   await page.getByRole('link', { name: 'All workouts in this plan' }).click();
@@ -34,7 +42,7 @@ test('starts a plan, logs a workout, and shows next time’s weight', async ({ p
   await page.getByRole('checkbox', { name: /Week 1, #2: Workout B/ }).check();
   await page.getByRole('link', { name: 'Workout' }).click();
   await expect(page.getByRole('heading', { name: 'Next: Workout A' })).toBeVisible();
-  await expect(page.locator('.next-list')).toContainText('Goblet squat3 × 10–12 at 35 lb');
+  await expect(page.locator('.next-list')).toContainText('Leg press3 × 8–10 at 110 lb');
 });
 
 test('finds a starting weight from a test set, and keeps a history', async ({ page }) => {

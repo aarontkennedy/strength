@@ -133,8 +133,8 @@ describe('an exercise page', () => {
     open('back-squat');
     const alts = root().querySelectorAll<HTMLAnchorElement>('.alt-list a');
     expect(alts).toHaveLength(3);
-    expect(alts[0].getAttribute('href')).toBe('#/x/goblet-squat');
-    expect(alts[0].textContent).toContain('easier to learn and needs no rack');
+    expect(alts[0].getAttribute('href')).toBe('#/x/leg-press');
+    expect(alts[0].textContent).toContain('safe alone');
   });
 
   it('says when an exercise needs no equipment, has no other name, or works one side at a time', () => {

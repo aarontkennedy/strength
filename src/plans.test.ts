@@ -4,8 +4,10 @@ import { LADDERS, PLANS, planById, sessionsOf, weeksOf } from './plans';
 import { loadOf, needs } from './progress';
 
 describe('the plans', () => {
-  it('have unique ids and the four kinds asked for', () => {
-    expect(PLANS.map((p) => p.id)).toEqual(['runner', 'gym-solo', 'barbell', 'bodyweight']);
+  it('have unique ids, and the old gym plans find the one they were merged into', () => {
+    expect(PLANS.map((p) => p.id)).toEqual(['runner', 'gym', 'bodyweight']);
+    expect(planById('barbell')!.id).toBe('gym');
+    expect(planById('gym-solo')!.id).toBe('gym');
     expect(planById('runner')!.name).toBe('Runner strength');
     expect(planById('nope')).toBeUndefined();
   });
@@ -81,7 +83,7 @@ describe('sessionsOf', () => {
   });
 
   it('carries the turn across weeks when there are three a week', () => {
-    const names = sessionsOf(planById('barbell')!).slice(0, 6).map((s) => s.workout.name.at(-1));
+    const names = sessionsOf(planById('gym')!).slice(0, 6).map((s) => s.workout.name.at(-1));
     expect(names).toEqual(['A', 'B', 'A', 'B', 'A', 'B']);
   });
 });

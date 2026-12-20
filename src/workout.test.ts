@@ -45,9 +45,9 @@ describe('choosing and starting a plan', () => {
     expect($('h1').textContent).toBe('Workout');
     expect($('.tabbar [aria-current="page"]').textContent).toBe('Workout');
     const cards = $$('.plan-card');
-    expect(cards.map((c) => c.getAttribute('href'))).toEqual(['#/plans/runner', '#/plans/gym-solo', '#/plans/barbell', '#/plans/bodyweight']);
+    expect(cards.map((c) => c.getAttribute('href'))).toEqual(['#/plans/runner', '#/plans/gym', '#/plans/bodyweight']);
     expect(cards[0].textContent).toContain('1–2 workouts a week · 11 weeks');
-    expect(cards[2].textContent).toContain('3 workouts a week · 10 weeks');
+    expect(cards[1].textContent).toContain('3 workouts a week · 10 weeks');
   });
 
   it('shows a plan’s phases and workouts, and starts it by calendar weeks if asked', () => {
@@ -77,10 +77,10 @@ describe('choosing and starting a plan', () => {
     onPlan('runner');
     go('#/plans');
     expect($('h1').textContent).toBe('Plans');
-    go('#/plans/barbell');
+    go('#/plans/gym');
     expect(root().textContent).toContain('This replaces your current plan, Runner strength.');
     click('[data-start-plan]');
-    expect(load().program).toMatchObject({ plan: 'barbell', pace: 'workouts' });
+    expect(load().program).toMatchObject({ plan: 'gym', pace: 'workouts' });
   });
 
   it('shows the swaps for equipment you don’t have', () => {
@@ -88,9 +88,9 @@ describe('choosing and starting a plan', () => {
     d.missing = ['rack'];
     save(d);
     stop = startApp(root());
-    go('#/plans/barbell');
+    go('#/plans/gym');
     expect(root().textContent).toContain('Squat rack (you don’t have this: the app swaps in something else)');
-    expect(root().textContent).toContain('Goblet squat 3 × 8–10Instead of barbell back squat, which needs squat rack.');
+    expect(root().textContent).toContain('Leg press 3 × 8–10Instead of barbell back squat, which needs squat rack.');
   });
 });
 
@@ -209,8 +209,9 @@ describe('a workout', () => {
     const d = load();
     d.current = null;
     d.program = null;
+    d.spotter = true;
     save(d);
-    begin('barbell');
+    begin('gym');
     click(`${slot(0)} [data-w="1"]`);
     expect(weight(0).value).toBe('45');
     weight(0).value = 'abc';
@@ -308,7 +309,10 @@ describe('a workout', () => {
   });
 
   it('keeps the exercise it started with if your equipment changes meanwhile', () => {
-    begin('barbell');
+    const before = load();
+    before.spotter = true;
+    save(before);
+    begin('gym');
     const d = load();
     d.missing = ['rack'];
     save(d);
@@ -329,9 +333,62 @@ describe('a workout', () => {
     const d = load();
     d.missing = ['rack'];
     save(d);
-    begin('barbell');
-    expect($(`${slot(0)} .slot-head`).getAttribute('href')).toBe('#/x/goblet-squat');
+    begin('gym');
+    expect($(`${slot(0)} .slot-head`).getAttribute('href')).toBe('#/x/leg-press');
     expect($(`${slot(0)} .slot-note`).textContent).toBe('Instead of barbell back squat, which needs squat rack.');
+  });
+});
+
+describe('a spotter today', () => {
+  const box = () => $<HTMLInputElement>('[data-spotter]');
+  const head = (i: number) => $(`${slot(i)} .slot-head`).getAttribute('href');
+
+  it('asks on the Workout tab, and shows the lifts to suit the answer', () => {
+    onPlan('gym');
+    expect(box().checked).toBe(false);
+    expect($('.next-list').textContent).toContain('Leg press');
+    expect($('.next-list').textContent).toContain('Dumbbell bench press');
+    box().click();
+    expect(load().spotter).toBe(true);
+    expect(box().checked).toBe(true);
+    expect(document.activeElement).toBe(box());
+    expect($('.next-list').textContent).toContain('Barbell back squat');
+    expect($('.next-list').textContent).not.toContain('Dumbbell');
+  });
+
+  it('isn’t asked when no lift in the workout needs one', () => {
+    onPlan('runner');
+    expect($('.next')).not.toBeNull();
+    expect(root().querySelector('[data-spotter]')).toBeNull();
+  });
+
+  it('changes the lifts not started yet during a workout, keeping any you’ve begun', () => {
+    onPlan('gym');
+    click('[data-start-workout]');
+    follow();
+    expect(head(0)).toBe('#/x/leg-press');
+    expect($(`${slot(1)} .slot-note`).textContent).toBe('Instead of bench press, since you have no spotter or safety bars today.');
+    $(`${slot(0)} [data-set]`).click();
+    box().click();
+    expect(head(0)).toBe('#/x/leg-press');
+    expect(head(1)).toBe('#/x/bench-press');
+    expect(load().current!.entries.map((e) => e.ex).slice(0, 2)).toEqual(['leg-press', 'bench-press']);
+    expect(document.activeElement).toBe(box());
+    box().click();
+    expect(head(1)).toBe('#/x/db-bench-press');
+  });
+
+  it('shows on the plan’s page what each lift becomes without one', () => {
+    stop = startApp(root());
+    go('#/plans/gym');
+    expect(root().textContent).toContain('Barbell back squat 3 × 8–10Without a spotter or safety bars: leg press.');
+    expect(root().textContent).toContain('Bench press 3 × 8–10Without a spotter or safety bars: dumbbell bench press.');
+  });
+
+  it('moves you from an old gym plan to the merged one', () => {
+    onPlan('gym-solo', { done: [0] });
+    expect(load().program).toMatchObject({ plan: 'gym', done: [0] });
+    expect($('.plan-on').textContent).toBe('Full gym');
   });
 });
 

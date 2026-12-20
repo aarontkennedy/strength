@@ -64,7 +64,14 @@ range), or *Form broke* once, takes about 10% off. Bodyweight exercises climb th
 (incline push-up, push-up, decline push-up...) instead. A phase marked `hold` adds nothing.
 
 Equipment you mark as missing in Settings swaps a slot for the first of its exercise's
-alternatives that you can do. Weights are in lb or kg; switching converts saved weights.
+alternatives that you can do. The lifts that can pin you if a rep fails (`SPOTTED`: back
+squat and bench press) need a spotter or safety bars. A workout with one asks *I have a
+spotter or safety bars today*, on the Workout tab and at the top of the workout; unchecked
+(the default, and the last answer is kept), they swap the same way, to leg press and
+dumbbell bench press, skipping any alternative that needs a spotter too. Changing the answer
+mid-workout changes only exercises with no sets logged. A plan's page shows what each such
+lift becomes without one. The full gym plan replaced two earlier ones (`barbell` and
+`gym-solo`); `RENAMED` moves anyone on them to it, keeping their place. Weights are in lb or kg; switching converts saved weights.
 
 ## Finding where to start
 

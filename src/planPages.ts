@@ -2,7 +2,7 @@
 // Also each plan's page (what's in it, and Start) and the list of the plan's workouts to tick off.
 import { EQUIPMENT, type Exercise } from './exercises';
 import { PLANS, planById, sessionsOf, weeksOf, type Plan, type Session, type Slot } from './plans';
-import { aim, dayOf, fmtWeight, missed, nextSession, resolve, sayDay, type Pace, type Resolved } from './progress';
+import { SPOTTED, aim, dayOf, fmtWeight, missed, nextSession, resolve, sayDay, type Pace, type Resolved } from './progress';
 import { load, save, type Data, type Entry } from './store';
 import { keySvg } from './art';
 import { esc } from './html';
@@ -19,8 +19,31 @@ export function target(slot: Slot, r: Resolved, weight: number | undefined, d: D
   return `${slot.sets} × ${count}${side}${at}`;
 }
 
-export const swapNote = (r: Resolved) =>
-  r.swap ? `Instead of ${r.swap.from.name.toLowerCase()}, which needs ${r.swap.missing.map((m) => EQUIPMENT[m].toLowerCase()).join(' and ')}.` : '';
+export function swapNote(r: Resolved): string {
+  if (!r.swap) return '';
+  const why = r.swap.spotter ? 'since you have no spotter or safety bars today' : `which needs ${r.swap.missing.map((m) => EQUIPMENT[m].toLowerCase()).join(' and ')}`;
+  return `Instead of ${r.swap.from.name.toLowerCase()}, ${why}.`;
+}
+
+/** Whether a workout has a lift that needs a spotter. */
+const spotted = (slots: Slot[]) => slots.some((slot) => SPOTTED.has(slot.ex));
+
+/** The question asked before (and during) a workout with a lift that needs a spotter. */
+export const spotterHtml = (d: Data, slots: Slot[]) =>
+  spotted(slots)
+    ? `<label class="tick spotter"><input type="checkbox" data-spotter${d.spotter ? ' checked' : ''}><span>I have a spotter or safety bars today</span></label>`
+    : '';
+
+/** Answers the spotter question: any exercise of the workout in progress not started yet changes to suit. */
+export function setSpotter(on: boolean): void {
+  const d = load();
+  d.spotter = on;
+  if (d.current) {
+    const fresh = newEntries(d, sessionsOf(planById(d.program!.plan)!)[d.current.session]);
+    d.current.entries = d.current.entries.map((e, i) => (e.ex !== fresh[i].ex && e.sets.every((n) => n === null) ? fresh[i] : e));
+  }
+  save(d);
+}
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const perWeek = (plan: Plan) => {
@@ -42,7 +65,7 @@ export function plansHtml(): string {
 /** The entries for a new workout: each slot's exercise after swaps, with your weight and the reps to aim for. */
 export function newEntries(d: Data, s: Session): Entry[] {
   return s.workout.slots.map((slot) => {
-    const r = resolve(slot, d.missing, d.rungs);
+    const r = resolve(slot, d.missing, d.rungs, d.spotter);
     const lift = d.lifts[r.ex.id];
     return { ex: r.ex.id, weight: r.load === 'weight' ? lift?.weight : undefined, count: aim(slot, lift), sets: Array(slot.sets).fill(null) };
   });
@@ -73,7 +96,7 @@ ${lastWorkout(d)}${history}`;
   const going = d.current?.session === s.index;
   const items = s.workout.slots
     .map((slot) => {
-      const r = resolve(slot, d.missing, d.rungs);
+      const r = resolve(slot, d.missing, d.rungs, d.spotter);
       const w = r.load === 'weight' ? d.lifts[r.ex.id]?.weight : undefined;
       return `<li><a href="#/x/${r.ex.id}">${esc(r.ex.name)}</a><span>${esc(target(slot, r, w, d))}</span></li>`;
     })
@@ -84,6 +107,7 @@ ${lastWorkout(d)}${history}`;
   <h2>Next: ${esc(s.workout.name)}</h2>
   ${next.from ? `<p class="card-note">This week’s workouts are done. This one is for the week starting ${esc(sayDay(next.from))}.</p>` : ''}
   <ul class="next-list">${items}</ul>
+  ${spotterHtml(d, s.workout.slots)}
   <button type="button" class="btn wide" data-start-workout>${going ? 'Continue workout' : 'Start workout'}</button>
 </section>
 ${lastWorkout(d)}
@@ -109,7 +133,9 @@ export function startAgain(today: string): void {
 
 function slotLine(slot: Slot, d: Data): string {
   const r = resolve(slot, d.missing, d.rungs);
-  const swap = r.swap ? `<span class="swap">${esc(swapNote(r))}</span>` : '';
+  const alone = resolve(slot, d.missing, d.rungs, false).ex;
+  const solo = alone !== r.ex ? ` Without a spotter or safety bars: ${alone.name.toLowerCase()}.` : '';
+  const swap = r.swap || solo ? `<span class="swap">${esc(swapNote(r) + solo).trim()}</span>` : '';
   return `<li><a href="#/x/${r.ex.id}">${esc(r.ex.name)}</a> <span class="muted">${esc(target(slot, r, undefined, d))}</span>${swap}</li>`;
 }
 

@@ -191,15 +191,15 @@ const runner: Plan = {
   ],
 };
 
-const barbell: Plan = {
-  id: 'barbell',
-  name: 'Full gym: barbell',
+const gym: Plan = {
+  id: 'gym',
+  name: 'Full gym',
   goal: 'Get stronger at the classic barbell lifts: squat, bench press, deadlift and overhead press.',
   about: [
     'Three workouts a week, with a day off between them: A, B, A one week, then B, A, B the next.',
-    'Bench press and squats need a rack with safety bars set just below the bottom of the lift, or a spotter. If you train alone without safety bars, choose the no-spotter plan instead.',
+    'Bench press and squats need a spotter, or a rack with safety bars set just below the bottom of the lift. Each workout asks whether you have one that day. If not, the app swaps in dumbbell bench press and leg press, which you can push hard alone.',
   ],
-  gear: ['barbell', 'rack', 'bench', 'pullup-bar', 'dumbbells'],
+  gear: ['barbell', 'rack', 'bench', 'pullup-bar', 'dumbbells', 'leg-press'],
   phases: [
     {
       name: 'Learn the lifts',
@@ -249,75 +249,6 @@ const barbell: Plan = {
             s('overhead-press', 4, [5, 6], 150),
             s('pull-up', 3, [5, 8], 120),
             s('rdl', 2, [8, 10], 90),
-          ],
-        },
-      ],
-    },
-  ],
-};
-
-const solo: Plan = {
-  id: 'gym-solo',
-  name: 'Full gym: no spotter',
-  goal: 'A whole-body gym plan you can push hard on alone: dumbbells and machines, nothing that can pin you.',
-  about: [
-    'Three workouts a week, with a day off between them: A, B, A one week, then B, A, B the next.',
-    'Every lift can be dropped or set down safely if a rep fails, so there’s no need for a spotter. The deadlift starts and ends on the floor, so it’s safe alone too.',
-  ],
-  gear: ['dumbbells', 'bench', 'cable', 'leg-press', 'barbell', 'band'],
-  phases: [
-    {
-      name: 'Learn the moves',
-      weeks: 4,
-      perWeek: 3,
-      note: 'Moderate weights and more reps while you learn each exercise. Stop each set with two good reps left.',
-      workouts: [
-        {
-          name: 'Workout A',
-          slots: [
-            s('goblet-squat', 3, [10, 12], 90),
-            s('db-bench-press', 3, [8, 12], 90),
-            s('seated-cable-row', 3, [10, 12], 90),
-            s('db-rdl', 3, [10, 12], 90),
-            s('plank', 3, [30, 45], 45),
-          ],
-        },
-        {
-          name: 'Workout B',
-          slots: [
-            s('leg-press', 3, [10, 12], 90),
-            s('db-shoulder-press', 3, [8, 12], 90),
-            s('lat-pulldown', 3, [10, 12], 90),
-            s('reverse-lunge', 2, [8, 10], 60),
-            s('side-plank', 2, [20, 30], 45),
-          ],
-        },
-      ],
-    },
-    {
-      name: 'Build',
-      weeks: 6,
-      perWeek: 3,
-      note: 'Heavier weights and fewer reps. Add weight when you reach the top of the range on every set.',
-      workouts: [
-        {
-          name: 'Workout A',
-          slots: [
-            s('deadlift', 3, [5, 8], 150),
-            s('db-bench-press', 4, [6, 10], 120),
-            s('db-row', 3, [8, 10], 90),
-            s('bulgarian-split-squat', 3, [8, 10], 90),
-            s('pallof-press', 3, [10, 10], 45),
-          ],
-        },
-        {
-          name: 'Workout B',
-          slots: [
-            s('leg-press', 4, [8, 12], 120),
-            s('db-shoulder-press', 3, [6, 10], 120),
-            s('lat-pulldown', 3, [8, 10], 90),
-            s('hip-thrust', 3, [8, 12], 90),
-            s('calf-raise', 3, [12, 15], 60),
           ],
         },
       ],
@@ -392,9 +323,12 @@ const bodyweight: Plan = {
   ],
 };
 
-export const PLANS: Plan[] = [runner, solo, barbell, bodyweight];
+export const PLANS: Plan[] = [runner, gym, bodyweight];
 
-export const planById = (id: string) => PLANS.find((p) => p.id === id);
+/** Plans that were merged into another, by their old id. */
+export const RENAMED: Record<string, string> = { barbell: 'gym', 'gym-solo': 'gym' };
+
+export const planById = (id: string) => PLANS.find((p) => p.id === (RENAMED[id] ?? id));
 
 export const weeksOf = (plan: Plan) => plan.phases.reduce((n, p) => n + p.weeks, 0);
 

@@ -10,6 +10,7 @@ import {
   planHtml,
   plansHtml,
   programHtml,
+  setSpotter,
   startAgain,
   startPlan,
   startWorkout,
@@ -117,6 +118,11 @@ function showWorkoutTab(root: HTMLElement): void {
   root.innerHTML = `${listTop('Workout')}<main class="page tabbed">${workoutHomeHtml(todayNow())}</main>${tabBar('workout')}`;
   setUpShare(root);
   root.querySelector('[data-start-workout]')?.addEventListener('click', () => startWorkout(todayNow()));
+  root.querySelector<HTMLInputElement>('[data-spotter]')?.addEventListener('change', (ev) => {
+    setSpotter((ev.target as HTMLInputElement).checked);
+    showWorkoutTab(root);
+    root.querySelector<HTMLElement>('[data-spotter]')!.focus();
+  });
   root.querySelector('[data-again]')?.addEventListener('click', () => {
     startAgain(todayNow());
     showWorkoutTab(root);

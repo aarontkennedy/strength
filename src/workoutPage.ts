@@ -19,7 +19,7 @@ import {
   type Unit,
 } from './progress';
 import { load, save, type Data, type Done, type Entry } from './store';
-import { pair, swapNote, target, thumb } from './planPages';
+import { pair, setSpotter, spotterHtml, swapNote, target, thumb } from './planPages';
 import { esc } from './html';
 
 /** Where the weight starts when you first tap − or +: an empty bar, or light dumbbells. */
@@ -123,6 +123,7 @@ export class WorkoutPage {
     return `<p class="card-note">Week ${this.session.week + 1} · ${esc(phase.name)}</p>
 <h1>${esc(this.session.workout.name)}</h1>
 ${phase.note ? `<p class="summary">${esc(phase.note)}</p>` : ''}
+${spotterHtml(d, this.session.workout.slots)}
 <ol class="slots">${slots}</ol>
 <div class="finish">
   <button type="button" class="btn wide" data-finish>Finish workout</button>
@@ -138,7 +139,7 @@ ${phase.note ? `<p class="summary">${esc(phase.note)}</p>` : ''}
   /** The exercise as it was when the workout started, whatever has changed since. */
   private resolved(i: number, d: Data): Resolved {
     const slot = this.session.workout.slots[i];
-    const r = resolve(slot, d.missing, d.rungs);
+    const r = resolve(slot, d.missing, d.rungs, d.spotter);
     const ex = exerciseById(d.current!.entries[i].ex)!;
     return ex === r.ex ? r : { ex, load: loadOf(slot, ex) };
   }
@@ -288,7 +289,14 @@ ${phase.note ? `<p class="summary">${esc(phase.note)}</p>` : ''}
     const n = parseFloat(input.value.replace(',', '.'));
     const value = Number.isFinite(n) && n >= 0 ? n : undefined;
     const i = Number(input.closest<HTMLElement>('[data-slot]')?.dataset.slot);
-    if (input.matches('[data-weight]')) this.update(i, (e) => (e.weight = value));
+    if (input.matches('[data-spotter]')) {
+      const before = load().current!.entries.map((e) => e.ex);
+      setSpotter(input.checked);
+      const d = load();
+      d.current!.entries.forEach((e, j) => e.ex !== before[j] && delete this.tests[j]);
+      this.render(d);
+      this.root.querySelector<HTMLElement>('[data-spotter]')!.focus();
+    } else if (input.matches('[data-weight]')) this.update(i, (e) => (e.weight = value));
     else if (input.matches('[data-test-weight]')) this.tests[i].weight = value;
   };
 

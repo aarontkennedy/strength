@@ -30,5 +30,5 @@ test('About says the plans are AI-made, explains installing, and shows the notic
   await page.getByText('Show the license notices').click();
   await expect(page.locator('[data-notices]')).toContainText('Workbox');
   await page.getByRole('link', { name: 'Back to workout' }).click();
-  await expect(page.locator('.plan-card')).toHaveCount(4);
+  await expect(page.locator('.plan-card')).toHaveCount(3);
 });

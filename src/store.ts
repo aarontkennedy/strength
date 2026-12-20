@@ -3,6 +3,7 @@
 import type { Equipment } from './exercises';
 import type { Lift, Program, Rating, Unit } from './progress';
 import { convert } from './progress';
+import { RENAMED } from './plans';
 
 /** One exercise of the workout in progress. */
 export interface Entry {
@@ -43,21 +44,29 @@ export interface Data {
   rungs: Record<string, string>;
   current: Current | null;
   history: Done[];
+  /** A spotter or safety bars today: the last answer, kept for next time. */
+  spotter: boolean;
 }
 
 const KEY = 'strength:data';
-const fresh = (): Data => ({ unit: 'lb', missing: [], program: null, lifts: {}, rungs: {}, current: null, history: [] });
+const fresh = (): Data => ({ unit: 'lb', missing: [], program: null, lifts: {}, rungs: {}, current: null, history: [], spotter: false });
 
 /** Where storage is blocked (some private browsing), the data lasts until the app closes. */
 let memory: Data | null = null;
 
-export function load(): Data {
+function read(): Data {
   try {
     const raw = localStorage.getItem(KEY);
     return { ...fresh(), ...(raw ? JSON.parse(raw) : memory ?? {}) };
   } catch {
     return { ...fresh(), ...structuredClone(memory ?? {}) };
   }
+}
+
+export function load(): Data {
+  const d = read();
+  if (d.program && RENAMED[d.program.plan]) d.program.plan = RENAMED[d.program.plan];
+  return d;
 }
 
 export function save(d: Data): void {
