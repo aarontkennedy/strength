@@ -1,0 +1,638 @@
+/* Design tokens and components. Rules: docs/DESIGN.md (the same look as the games app). */
+
+:root {
+  color-scheme: light dark;
+
+  --bg: #f3f5f4;
+  --surface: #ffffff;
+  --border: #d3dfda;
+  --text: #15201c;
+  --muted: #52615b;
+  --accent: #1d6b55;
+  --on-accent: #ffffff;
+  --tint: #dbe8e3;
+  --on-tint: #134536;
+  --link: #1a6450;
+
+  /* The drawings: a flat figure, the working muscles in red. */
+  --art-bg: #e4ebe8;
+  --fig: #2d5f73;
+  --fig-far: #1c3f4e;
+  --work: #d9533f;
+  --work-2: #eba091;
+  --gear: #2b2f33;
+  --plate: #3c4248;
+  --floor: #b3bfba;
+  --prop: #a7b3ae;
+  --prop-pad: #7b8a84;
+  --ghost: #15201c;
+  --towel: #d9a441;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+
+  --radius: 14px;
+  --radius-pill: 999px;
+
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Readable without reading glasses: nothing smaller than --text-sm (18px). */
+  --text-sm: 18px;
+  --text-md: 20px;
+  --text-lg: 22px;
+  --text-xl: 28px;
+
+  --tap: 44px;
+  --content-max: 480px;
+  --tab-bar: 60px;
+
+  font-family: var(--font);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0e1312;
+    --surface: #18211e;
+    --border: #2f3f39;
+    --text: #eef4f1;
+    --muted: #9fb2aa;
+    --accent: #5cc4a3;
+    --on-accent: #05241a;
+    --tint: #1f3029;
+    --on-tint: #bfeadb;
+    --link: #6fd0b0;
+    --art-bg: #16201c;
+    --fig: #7fb6cc;
+    --fig-far: #4d7f93;
+    --work: #f08a74;
+    --work-2: #9c5a4d;
+    --gear: #d7dde0;
+    --plate: #b9c2c6;
+    --floor: #3a4943;
+    --prop: #3f4f49;
+    --prop-pad: #5d6f68;
+    --ghost: #eef4f1;
+    --towel: #b9862c;
+  }
+}
+
+/* A light choice in Settings wins over a dark phone. */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--text-md);
+  line-height: 1.4;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#app {
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--tap) + var(--space-4));
+  padding: var(--space-2) var(--space-4);
+  max-width: var(--content-max);
+  margin: 0 auto;
+}
+
+.topbar h1,
+.exercise h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+/* About and Settings: back arrow, centered title. The side columns match, so the title
+   stays centered. */
+.topbar.sub {
+  display: grid;
+  grid-template-columns: var(--tap) minmax(0, 1fr) var(--tap);
+}
+
+.topbar.sub h1 {
+  grid-column: 2;
+  text-align: center;
+}
+
+/* Icon-only top bar buttons (Settings, About), named by their aria-label: round, in the
+   soft accent wash. The back arrow stays bare. */
+.top-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  color: var(--link);
+}
+
+.top-action.top-icon {
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  border-radius: var(--radius-pill);
+  background: var(--tint);
+  color: var(--on-tint);
+  margin-left: var(--space-2);
+}
+
+.topbar h1 + .top-action {
+  margin-left: auto;
+}
+
+.top-action.top-icon:active {
+  transform: scale(0.94);
+}
+
+.top-icon svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.top-icon .dot {
+  fill: currentColor;
+  stroke-width: 2.4;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap);
+  padding: 0 var(--space-3) 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--tint);
+  color: var(--on-tint);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.icon {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.page {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 0 var(--space-4) var(--space-5);
+}
+
+.summary {
+  margin: 0 0 var(--space-4);
+  color: var(--muted);
+}
+
+/* --- Exercise list --- */
+
+.filter-label {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Filter chips: wrap onto as many lines as they need. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.chip {
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--tint);
+  color: var(--on-tint);
+  font: 600 var(--text-sm) var(--font);
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.ex-list,
+.alt-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ex-card {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.ex-card .fig {
+  flex: none;
+  width: 116px;
+}
+
+.ex-card-text {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ex-card-name {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.ex-card-summary {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+/* --- The drawings --- */
+
+.fig {
+  display: block;
+  width: 100%;
+  aspect-ratio: 204 / 154;
+  background: var(--art-bg);
+  border-radius: var(--radius);
+}
+
+.fig line,
+.fig polyline,
+.fig path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.f-floor { stroke: var(--floor); }
+.f-body { stroke: var(--fig); fill: var(--fig); }
+.f-far { stroke: var(--fig-far); }
+.f-work { stroke: var(--work); fill: var(--work); }
+.f-work2 { stroke: var(--work-2); fill: var(--work-2); }
+.f-work.far,
+.f-work2.far { opacity: 0.7; }
+.f-work-line { fill: none; stroke: var(--work); stroke-width: 5; }
+.f-gear { fill: var(--gear); }
+.f-gear.far { opacity: 0.75; }
+.f-gear-line { stroke: var(--gear); }
+.f-plate { fill: var(--plate); }
+.f-plate.far { opacity: 0.75; }
+.f-cable { stroke: var(--gear); }
+.f-band { stroke: var(--work-2); }
+.f-prop { fill: var(--prop); }
+.f-prop-line { stroke: var(--prop); }
+.f-prop-pad { stroke: var(--prop-pad); }
+.f-ghost { opacity: 0.12; }
+.f-ghost-part { stroke: var(--ghost); fill: var(--ghost); }
+.f-path { fill: none; stroke: var(--work); stroke-width: 1.5; stroke-dasharray: 2 4; }
+.f-towel { fill: var(--towel); }
+
+/* --- Exercise page --- */
+
+.exercise h1 {
+  margin-bottom: var(--space-1);
+}
+
+.aka {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+
+.facts span {
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--tint);
+  color: var(--on-tint);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.muscles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: var(--space-2);
+  border-radius: 50%;
+  vertical-align: -1px;
+}
+
+.swatch.work {
+  background: var(--work);
+}
+
+.swatch.work2 {
+  background: var(--work-2);
+}
+
+.art {
+  margin-bottom: var(--space-3);
+}
+
+.mode {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  padding: var(--space-1);
+  gap: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--tint);
+  margin-bottom: var(--space-3);
+}
+
+.mode button {
+  min-height: var(--tap);
+  padding: 0 var(--space-1);
+  line-height: 1.15;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--on-tint);
+  font: 600 var(--text-sm) var(--font);
+}
+
+.mode button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.step-count {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.caption {
+  margin: var(--space-1) 0 var(--space-3);
+  min-height: calc(3 * 1.4em); /* room for three lines, so the buttons don't jump */
+  font-size: var(--text-lg);
+}
+
+.controls {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: var(--tap);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--tint);
+  color: var(--on-tint);
+  font: 600 var(--text-md) var(--font);
+}
+
+.controls svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.controls svg .fill {
+  fill: currentColor;
+  stroke: none;
+}
+
+.controls button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Disabled buttons look it: faded, and no fill to suggest a tap. */
+.controls button:disabled {
+  opacity: 0.4;
+}
+
+.exercise section h2 {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.how {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.how li + li {
+  margin-top: var(--space-1);
+}
+
+a {
+  color: var(--link);
+}
+
+/* --- About and Settings --- */
+
+.prose {
+  line-height: 1.45;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.prose h2 {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-xl);
+}
+
+.prose h3 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.prose ol {
+  padding-left: var(--space-5);
+}
+
+.prose li + li {
+  margin-top: var(--space-2);
+}
+
+.prose summary {
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  color: var(--link);
+  cursor: pointer;
+}
+
+.prose pre {
+  overflow-x: auto;
+  white-space: pre-wrap;
+  font-size: var(--text-sm);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.btn.secondary {
+  background: var(--tint);
+  color: var(--on-tint);
+}
+
+/* Text and email links, shown under the top bar when the phone has no share sheet. */
+.share-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.setting h2 {
+  margin: var(--space-2) 0;
+  font-size: var(--text-lg);
+}
+
+.segmented {
+  display: flex;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--tint);
+}
+
+.segmented button {
+  flex: 1;
+  min-height: calc(var(--tap) - 6px);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--on-tint);
+  font: 600 var(--text-sm) var(--font);
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.setting-note {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* --- Tabs: Knots and Compass, along the bottom of the two lists --- */
+
+.page.tabbed {
+  padding-bottom: calc(var(--tab-bar) + var(--space-5));
+}
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.tabbar a {
+  flex: 1;
+  max-width: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--tab-bar);
+  color: var(--muted);
+  font: 600 var(--text-sm) var(--font);
+  text-decoration: none;
+}
+
+.tabbar a[aria-current='page'] {
+  color: var(--accent);
+}
+
+.tabbar svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tabbar svg .fill {
+  fill: currentColor;
+  stroke: none;
+}
